@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flux Web Components – samenvatting</title>
+<link rel="icon" href="img/favicon.png" type="image/png" sizes="32x32">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<meta name="claude:search" content="Beknopte samenvatting van een kennisdeelsessie over de Flux Web Components van Departement Omgeving, opgebouwd met de Flux-componenten zelf in de Vlaamse huisstijl. Een geïllustreerde banner, een grote titel met inleiding, gekleurde tegels met de kern en links naar het naslagwerk, een gele band met kerncijfers en korte mijlpalen, en wat er in 2027 komt.">
+<style>
+  /* Tegen flikkeren bij het laden: de pagina blijft onzichtbaar tot de Flux-componenten gerenderd en de lettertypes geladen zijn. */
+  html.laden body { visibility: hidden; opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) { body { transition: opacity 0.15s ease-out; } }
+</style>
+<script>
+  // Zonder JavaScript krijgt de pagina deze klasse niet en is ze meteen zichtbaar. Vangnet: na 4 s altijd tonen.
+  document.documentElement.classList.add('laden');
+  setTimeout(() => document.documentElement.classList.remove('laden'), 4000);
+</script>
+<script type="module" src="flux.js"></script>
+<script type="module">
+  // Module-scripts lopen in volgorde: flux.js heeft hier alle componenten gedefinieerd.
+  const frame = () => new Promise((klaar) => requestAnimationFrame(() => klaar()));
+  await customElements.whenDefined('vl-page');
+  await Promise.all([...document.querySelectorAll('*')].map((el) => el.updateComplete).filter(Boolean));
+  await frame();
+  await document.fonts.ready;
+  await frame();
+  document.documentElement.classList.remove('laden');
+</script>
+<style>
+  /* Enkel wat Flux niet zelf voorziet: de grote titel, kleuraccenten op de tegels en de gekleurde banden.
+     Alle kleuren komen uit de Flux-tokens (--vl-color--…). */
+  /* Meer witruimte: bredere tussenruimte in het grid. */
+  .vl-grid { --vl-grid-row-gap: var(--vl-spacing--medium); --vl-grid-col-gap: var(--vl-spacing--medium); }
+  .hero { display: grid; gap: var(--vl-spacing--small); max-width: 76rem; }
+  .hero vl-title::part(h1) { font-size: clamp(4.4rem, 7vw, 7.6rem); line-height: 0.95; letter-spacing: -0.02em; margin: 0; }
+  .versie { font-size: clamp(2.4rem, 3vw, 3.2rem); font-weight: 700; color: var(--vl-color--text-subtle); text-align: right; line-height: 1; padding-top: 1.2rem; }
+  .versie small { display: block; font-size: 1.6rem; font-weight: 500; margin-top: 0.6rem; }
+  /* Paginasoort boven de titel, zodat meteen duidelijk is of je op de samenvatting of op het naslagwerk zit. */
+  .paginasoort { justify-self: start; margin: 0; padding: 0.4rem 1.2rem; background-color: var(--vl-color--accent); font-size: 1.8rem; font-weight: 700; line-height: 1.4; letter-spacing: 0.08em; text-transform: uppercase; }
+  @media (max-width: 1023px) { .versie { text-align: left; padding-top: 0; } }
+
+
+  .grote-zin::part(h2) { font-size: clamp(3rem, 4.4vw, 4.6rem); line-height: 1.05; letter-spacing: -0.01em; }
+  .vl-grid > vl-info-tile-next { height: 100%; }
+  /* Tegels hebben standaard geen achtergrond; op een grijze sectie krijgen ze zo de witte achtergrond van het palet. */
+  vl-info-tile-next::part(base) { background-color: var(--vl-color--background-default); }
+  /* Lettergroottes in evenwicht met de lopende tekst (18px): tegeltekst even groot, een duidelijke tegeltitel,
+     en geen tekst kleiner dan 16px (de codeblokken uitgezonderd: monospace oogt groter). */
+  vl-info-tile-next > [slot="trigger"] { font-size: 2.2rem; }
+  vl-info-tile-next > [slot="subtitle"] { font-size: 1.6rem; }
+  vl-info-tile-next > [slot="content"] { font-size: 1.8rem; }
+</style>
+</head>
+<body>
+<vl-page>
+<div slot="main">
+
+  <section>
+    <vl-content-header>
+      <img slot="image" src="img/banner.svg" alt="">
+      <a slot="context-link" href="https://omgeving.vlaanderen.be" target="_blank" rel="noopener">Departement Omgeving</a>
+      <a slot="title-link" href="#page-title">Kennisdeelsessie van 10 december 2026</a>
+    </vl-content-header>
+  </section>
+
+  <section class="vl-section">
+    <div class="vl-content-block">
+      <div class="vl-stacked vl-stacked-large">
+        <div class="vl-grid">
+          <div class="vl-column vl-column--9 vl-column--m-12">
+            <div class="hero">
+              <p class="paginasoort">Samenvatting</p>
+              <vl-title type="h1" id="page-title" no-space-bottom>Flux Web Components</vl-title>
+              <vl-paragraph introduction>De bouwstenen waarmee de teams van Departement Omgeving hun toepassingen maken, in de huisstijl van Digitaal Vlaanderen. Team Flux lichtte ze toe in een kennisdeelsessie: dit is de kern, het naslagwerk werkt alles uit.</vl-paragraph>
+            </div>
+          </div>
+          <div class="vl-column vl-column--3 vl-column--m-12">
+            <div class="versie">v2.23.0<small>stand december 2026</small></div>
+          </div>
+        </div>
+        <div class="vl-group vl-group--wrap">
+          <vl-button cta-link="../naslagwerk/">Lees het volledige naslagwerk</vl-button>
+          <vl-button secondary cta-link="https://flux.omgeving.vlaanderen.be/release-v2/latest/storybook" external>Open Storybook</vl-button>
+        </div>
+        <div class="vl-grid">
+          <vl-info-tile-next class="vl-column vl-column--4 vl-column--m-12" highlight size="large" full-height heading-level="2">
+            <span slot="trigger">Digitaal Vlaanderen</span>
+            <span slot="subtitle">de basis</span>
+            <div slot="content">Huisstijl Vlaanderen, het Vlaanderen Design System en eigen webcomponenten, met v1.0.0 midden december 2026.</div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--4 vl-column--m-12" highlight size="large" full-height heading-level="2">
+            <span slot="trigger">Flux</span>
+            <span slot="subtitle">de bibliotheek</span>
+            <div slot="content">Een zeventigtal web components, een Figma-bibliotheek met Code Connect, geversioneerde documentatie in Storybook en de MCP-server flux-mcp.</div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--4 vl-column--m-12" highlight size="large" full-height heading-level="2">
+            <span slot="trigger">Toepassingen</span>
+            <span slot="subtitle">het gebruik</span>
+            <div slot="content">Van de zes ontwikkelteams van Departement Omgeving, van externe partijen en, met widgets, van het Data team.</div>
+          </vl-info-tile-next>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="vl-section vl-section--alt">
+    <div class="vl-content-block">
+      <div class="vl-stacked vl-stacked-large">
+        <vl-title type="h2" underline no-space-bottom>De kern in acht punten</vl-title>
+        <div class="vl-grid">
+          <vl-info-tile-next class="vl-column vl-column--6 vl-column--s-12" highlight size="medium" full-height heading-level="3">
+            <span slot="trigger">Een web component is een eigen HTML-element</span>
+            <span slot="subtitle">hoofdstuk 1</span>
+            <div slot="content">Custom Elements geven een eigen tag zoals vl-button, Shadow DOM schermt de opmaak af, slots laten je eigen inhoud invullen, en attributes, properties en events verbinden de component met je toepassing. Flux schrijft zijn componenten met Lit.</div>
+            <div slot="footer"><vl-link href="../naslagwerk/#web-component">Lees hoofdstuk 1</vl-link></div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--6 vl-column--s-12" highlight size="medium" full-height heading-level="3">
+            <span slot="trigger">Elk framework kan ermee werken</span>
+            <span slot="subtitle">hoofdstuk 2</span>
+            <div slot="content">Web components zijn browsertechnologie, geen framework. Angular, Vue 3 en React 19 gebruiken de componenten rechtstreeks; enkel React 18 en ouder heeft nog een wrapper nodig.</div>
+            <div slot="footer"><vl-link href="../naslagwerk/#waarom">Lees hoofdstuk 2</vl-link></div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--6 vl-column--s-12" highlight size="medium" full-height heading-level="3">
+            <span slot="trigger">Eén design system loont</span>
+            <span slot="subtitle">hoofdstuk 3</span>
+            <div slot="content">Componenten, patronen en afspraken in Figma én code: consistente vormgeving, één fix voor alle teams tegelijk en een goede basis voor WCAG. Een toepassing wordt daar niet vanzelf toegankelijk door.</div>
+            <div slot="footer"><vl-link href="../naslagwerk/#design-system">Lees hoofdstuk 3</vl-link></div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--6 vl-column--s-12" highlight size="medium" full-height heading-level="3">
+            <span slot="trigger">Flux is het aanspreekpunt voor frontend</span>
+            <span slot="subtitle">hoofdstuk 5</span>
+            <div slot="content">Team Flux (Kris, Karim en Koen) hoort bij Team Digitaal. Zes ontwikkelteams bouwen met Flux; het AI-team, Infra en het Data team ondersteunen. Koen helpt teams met UX, ook vóór er een design is.</div>
+            <div slot="footer"><vl-link href="../naslagwerk/#omgeving">Lees hoofdstuk 5</vl-link></div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--6 vl-column--s-12" highlight size="medium" full-height heading-level="3">
+            <span slot="trigger">Digitaal Vlaanderen is de basis</span>
+            <span slot="subtitle">hoofdstuk 6</span>
+            <div slot="content">Flux bouwt op de huisstijl van DV. DV brengt nu eigen webcomponenten uit, deels in een nieuw design; Flux is van in het begin stakeholder en gaat ze aanbieden als -next-componenten. Afnemers blijven gewoon Flux gebruiken.</div>
+            <div slot="footer"><vl-link href="../naslagwerk/#digitaal-vlaanderen">Lees hoofdstuk 6</vl-link></div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--6 vl-column--s-12" highlight size="medium" full-height heading-level="3">
+            <span slot="trigger">Flux voegt toe wat Omgeving nodig heeft</span>
+            <span slot="subtitle">hoofdstuk 7</span>
+            <div slot="content">Meer componenten, een kaart op OpenLayers, header en footer, widgets en een dashboard; TypeScript, web-types, backwards compatibiliteit en een starter-app; WCAG-reviews; Figma met Code Connect en AI-ondersteuning.</div>
+            <div slot="footer"><vl-link href="../naslagwerk/#meerwaarde">Lees hoofdstuk 7</vl-link></div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--6 vl-column--s-12" highlight size="medium" full-height heading-level="3">
+            <span slot="trigger">Afnemen gaat via npm en Storybook</span>
+            <span slot="subtitle">hoofdstukken 8 en 9</span>
+            <div slot="content">De packages @domg-wc/components, common, map en structures (vanaf 2.24.0 ook widgets), via de artifactory van Departement Omgeving. Om de drie weken een release met changelog; de documentatie wordt per versie bewaard.</div>
+            <div slot="footer"><vl-link href="../naslagwerk/#afnemen">Lees hoofdstuk 8</vl-link></div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--6 vl-column--s-12" highlight size="medium" full-height heading-level="3">
+            <span slot="trigger">Figma en AI sluiten de cirkel</span>
+            <span slot="subtitle">hoofdstukken 10 en 11</span>
+            <div slot="content">De Figma-bibliotheek bevat elke component 1-op-1. flux-mcp geeft je AI-client de kennis per versie, om een Figma-design stap voor stap om te zetten in code of een toepassing automatisch te upgraden. Beide zijn voorlopig enkel intern beschikbaar.</div>
+            <div slot="footer"><vl-link href="../naslagwerk/#mcp-server">Lees hoofdstuk 11</vl-link></div>
+          </vl-info-tile-next>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="vl-section">
+    <div class="vl-content-block">
+      <div class="vl-stacked vl-stacked-large">
+        <vl-title type="h2" class="grote-zin" no-space-bottom>Evolutie, geen revolutie</vl-title>
+        <div class="vl-grid">
+          <div class="vl-column vl-column--3 vl-column--m-6"><vl-infotext custom-css=".vl-infotext__value{color:var(--vl-color--text-default)} .vl-infotext__text{color:var(--vl-color--text-default)}"><span slot="value">51</span><span slot="text">minor releases van v1</span></vl-infotext></div>
+          <div class="vl-column vl-column--3 vl-column--m-6"><vl-infotext custom-css=".vl-infotext__value{color:var(--vl-color--text-default)} .vl-infotext__text{color:var(--vl-color--text-default)}"><span slot="value">23</span><span slot="text">minor releases van v2</span></vl-infotext></div>
+          <div class="vl-column vl-column--3 vl-column--m-6"><vl-infotext custom-css=".vl-infotext__value{color:var(--vl-color--text-default)} .vl-infotext__text{color:var(--vl-color--text-default)}"><span slot="value">3</span><span slot="text">weken tussen twee releases</span></vl-infotext></div>
+          <div class="vl-column vl-column--3 vl-column--m-6"><vl-infotext custom-css=".vl-infotext__value{color:var(--vl-color--text-default)} .vl-infotext__text{color:var(--vl-color--text-default)}"><span slot="value">1100</span><span slot="text">fixes en features in vier jaar</span></vl-infotext></div>
+        </div>
+        <vl-description-data items-size="2" items-medium-size="4" items-small-size="6" items-extra-small-size="12">
+          <vl-description-data-item label="2019" value="start als UIG / UIGOV"></vl-description-data-item>
+          <vl-description-data-item label="2021" value="monorepo, Lit, Storybook"></vl-description-data-item>
+          <vl-description-data-item label="2022" value="het huidige team"></vl-description-data-item>
+          <vl-description-data-item label="2023" value="v1 en -next"></vl-description-data-item>
+          <vl-description-data-item label="2025" value="v2 en de naam Flux"></vl-description-data-item>
+          <vl-description-data-item label="2026" value="Figma, flux-mcp, 2.23.0"></vl-description-data-item>
+        </vl-description-data>
+      </div>
+    </div>
+  </section>
+
+  <section class="vl-section vl-section--alt">
+    <div class="vl-content-block">
+      <div class="vl-stacked vl-stacked-large">
+        <vl-title type="h2" underline no-space-bottom>Wat er komt</vl-title>
+        <div class="vl-grid">
+          <vl-info-tile-next class="vl-column vl-column--4 vl-column--m-12" highlight size="large" full-height heading-level="3">
+            <span slot="trigger">Vizier toont wat al kan</span>
+            <span slot="subtitle">casus team Phoenix</span>
+            <div slot="content">Met flux-mcp werd een Figma-design van Koen op een paar uur tijd een werkend prototype, met navigatie en bewerkbare, fictieve gegevens. Zo kan de business een demo geven alsof de toepassing al bestaat.</div>
+            <div slot="footer"><vl-link href="https://flux-prototypes.omgeving.vlaanderen.be/vizier/" external>Bekijk het prototype</vl-link></div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--4 vl-column--m-12" highlight size="large" full-height heading-level="3">
+            <span slot="trigger">2027: v3 en v4</span>
+            <span slot="subtitle">plannen</span>
+            <div slot="content"><vl-typography><ul>
+              <li><strong>v3, begin 2027:</strong> de webcomponenten van DV opnemen als -next, verouderde componenten opkuisen, Custom Elements Manifest.</li>
+              <li><strong>v4, eind 2027:</strong> alles in Lit, eigen documentatie met voorbeelden per framework.</li>
+              <li>Betere AI-ondersteuning en één portaal op flux.omgeving.vlaanderen.be.</li>
+            </ul></vl-typography></div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--4 vl-column--m-12" highlight size="large" full-height heading-level="3">
+            <span slot="trigger">Drie vervolgsessies</span>
+            <span slot="subtitle">eind januari, februari en maart 2027</span>
+            <div slot="content"><vl-typography><ol>
+              <li>Bouwen met Flux: code, beknopt Figma en de MCP-server</li>
+              <li>UX en Figma</li>
+              <li>AI-werking en de MCP-server</li>
+            </ol>
+            <p>De dag na de sessie volgt een bevraging via Microsoft Forms; de resultaten worden met alle partijen gedeeld.</p></vl-typography></div>
+          </vl-info-tile-next>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="vl-section">
+    <div class="vl-content-block">
+      <div class="vl-stacked vl-stacked-small">
+        <vl-title type="h2" underline no-space-bottom>Links</vl-title>
+        <div class="vl-group vl-group--wrap">
+          <vl-link href="../naslagwerk/" large bold>Naslagwerk</vl-link>
+          <vl-link href="https://flux.omgeving.vlaanderen.be/release-v2/latest/storybook" large external>Storybook v2</vl-link>
+          <vl-link href="https://github.com/milieuinfo/flux-web-components" large external>GitHub</vl-link>
+          <vl-link href="https://www.figma.com/design/XgxaEcbNFkGbWW5FkCnEQo/FLUX-Web-Componenten" large external>Figma (intern)</vl-link>
+          <vl-link href="https://flux-mcp-oefen.omgeving.vlaanderen.be/documentatie/concept" large external>flux-mcp (intern)</vl-link>
+          <vl-link href="https://flux-prototypes.omgeving.vlaanderen.be/vizier/" large external>Vizier</vl-link>
+        </div>
+        <vl-paragraph>Team Flux, Departement Omgeving · stand december 2026 · op basis van de <vl-link href="../../../presentaties/Flux%20Web%20Components%20-%20kennisdeelsessie%201.key" download="Flux Web Components - kennisdeelsessie 1.key">presentatie</vl-link> (Keynote) en de <vl-link href="https://teams.microsoft.com/l/meetingrecap?driveId=b%21sj32mJqGc0eI5qROZvfT-7-Gvptzb15DltVCVnZrtqg-YHC-u1i5QKT2H_6_xgRB&amp;driveItemId=01UCAULUTIZCZ55PV5WFCL32HO4FOC6KTI&amp;sitePath=https%3A%2F%2Fvlaamseoverheid-my.sharepoint.com%2F%3Av%3A%2Fg%2Fpersonal%2Fjef_depooter_vlaanderen_be%2FIQBoyLPevr2xRL3o7uFcLypoAabrkkT6kiF8dBy61CQ1L7k&amp;fileUrl=https%3A%2F%2Fvlaamseoverheid-my.sharepoint.com%2F%3Av%3A%2Fg%2Fpersonal%2Fjef_depooter_vlaanderen_be%2FIQBoyLPevr2xRL3o7uFcLypoAabrkkT6kiF8dBy61CQ1L7k&amp;threadId=19%3Ameeting_ODQwNzg2NzItMzIwNi00ZTYwLThiMDAtMjZiYzBkODExOWZk%40thread.v2&amp;organizerId=3de37268-8ffc-4f3b-a045-16f01a80e714&amp;tenantId=0c0338a6-9561-4ee8-b8d6-4e89cbd520a0&amp;callId=a1e4342f-5f0f-436c-98e0-7d7b85463b31&amp;threadType=Meeting&amp;meetingType=Scheduled&amp;subType=RecapSharingLink_RecapChiclet&amp;recapType=RecordingAndTranscript" external>opname</vl-link> (intern) van 10 december 2026 · opgebouwd met Flux 2.23.0</vl-paragraph>
+      </div>
+    </div>
+  </section>
+</div>
+</vl-page>
+</body>
+</html>

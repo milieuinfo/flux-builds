@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flux Web Components – naslagwerk</title>
+<link rel="icon" href="img/favicon.png" type="image/png" sizes="32x32">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<meta name="claude:search" content="Naslagwerk over de Flux Web Components van Departement Omgeving, uitgewerkt uit een kennisdeelsessie en opgebouwd met de Flux-componenten zelf in de Vlaamse huisstijl, met een geïllustreerde banner, gekleurde deelkoppen en tegels. De lezer bladert via een inhoudstafel naast de tekst door begrippen, historiek, de relatie met Digitaal Vlaanderen, afname, documentatie, Figma, de MCP-server en de plannen voor 2027, met een begrippenlijst en links.">
+<style>
+  /* Tegen flikkeren bij het laden: de pagina blijft onzichtbaar tot de Flux-componenten gerenderd en de lettertypes geladen zijn. */
+  html.laden body { visibility: hidden; opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) { body { transition: opacity 0.15s ease-out; } }
+</style>
+<script>
+  // Zonder JavaScript krijgt de pagina deze klasse niet en is ze meteen zichtbaar. Vangnet: na 4 s altijd tonen.
+  document.documentElement.classList.add('laden');
+  setTimeout(() => document.documentElement.classList.remove('laden'), 4000);
+</script>
+<script type="module" src="flux.js"></script>
+<script type="module">
+  // Module-scripts lopen in volgorde: flux.js heeft hier alle componenten gedefinieerd.
+  const frame = () => new Promise((klaar) => requestAnimationFrame(() => klaar()));
+  await customElements.whenDefined('vl-page');
+  await Promise.all([...document.querySelectorAll('*')].map((el) => el.updateComplete).filter(Boolean));
+  await frame();
+  await document.fonts.ready;
+  await frame();
+  document.documentElement.classList.remove('laden');
+</script>
+<style>
+  /* Enkel wat Flux niet zelf voorziet: de grote titel, kleuraccenten, de gekleurde deelkoppen en de kopieerknop.
+     Alle kleuren komen uit de Flux-tokens (--vl-color--…). */
+  /* Meer witruimte: bredere tussenruimte in het grid. */
+  .vl-grid { --vl-grid-row-gap: var(--vl-spacing--medium); --vl-grid-col-gap: var(--vl-spacing--medium); }
+  .hero { display: grid; gap: var(--vl-spacing--small); max-width: 76rem; }
+  .hero vl-title::part(h1) { font-size: clamp(4.4rem, 7vw, 7.6rem); line-height: 0.95; letter-spacing: -0.02em; margin: 0; }
+  .versie { font-size: clamp(2.4rem, 3vw, 3.2rem); font-weight: 700; color: var(--vl-color--text-subtle); text-align: right; line-height: 1; padding-top: 1.2rem; }
+  .versie small { display: block; font-size: 1.6rem; font-weight: 500; margin-top: 0.6rem; }
+  /* Paginasoort boven de titel, zodat meteen duidelijk is of je op de samenvatting of op het naslagwerk zit. */
+  .paginasoort { justify-self: start; margin: 0; padding: 0.4rem 1.2rem; background-color: var(--vl-color--accent); font-size: 1.8rem; font-weight: 700; line-height: 1.4; letter-spacing: 0.08em; text-transform: uppercase; }
+  @media (max-width: 1023px) { .versie { text-align: left; padding-top: 0; } }
+
+  .vl-grid > vl-info-tile-next, .vl-column > vl-info-tile-next { height: 100%; }
+  /* Tegels hebben standaard geen achtergrond; op een grijze sectie krijgen ze zo de witte achtergrond van het palet. */
+  vl-info-tile-next::part(base) { background-color: var(--vl-color--background-default); }
+  /* Lettergroottes in evenwicht met de lopende tekst (18px): tegeltekst even groot, een duidelijke tegeltitel,
+     en geen tekst kleiner dan 16px (de codeblokken uitgezonderd: monospace oogt groter). */
+  vl-info-tile-next > [slot="trigger"] { font-size: 2.2rem; }
+  vl-info-tile-next > [slot="subtitle"] { font-size: 1.6rem; }
+  vl-info-tile-next > [slot="content"] { font-size: 1.8rem; }
+  vl-step > [slot="title-annotation"] { font-size: 1.6rem; }
+
+  .deel-kop { padding-top: var(--vl-spacing--medium); }
+  /* Binnen een hoofdstuk: iets meer lucht tussen de blokken, en een tussentitel dichter bij zijn tekst dan bij wat voorafgaat. */
+  #inhoud .vl-stacked-small { row-gap: var(--vl-spacing--normal); }
+  #inhoud vl-title[type="h4"] { margin-top: var(--vl-spacing--small); margin-bottom: calc(-1 * var(--vl-spacing--xxsmall)); }
+  .deel-kop vl-title::part(h2) { font-size: clamp(3.2rem, 4.4vw, 4.8rem); line-height: 1.05; }
+  .deel-kop vl-paragraph { margin-top: 0.8rem; display: block; }
+  .deel-kop { margin-bottom: -2.2rem; }
+  #inhoud vl-title[id] { scroll-margin-top: var(--vl-spacing--small); }
+  #inhoud vl-title[type="h3"]::part(h3) { font-size: clamp(2.6rem, 3vw, 3.2rem); }
+  .code-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  /* Syntax highlighting en lettergrootte van de codeblokken. vl-typography zet zijn inhoud in een shadow root, waar klassen
+     uit deze pagina niet komen; de tokens dragen daarom inline color: var(--code-…), en custom properties
+     erven wel door. Elke kleur haalt minstens 5:1 contrast op de codeachtergrond van Flux (#333332). */
+  :root {
+    --code-tag: #79c0ff;
+    --code-attr: #ffe615;
+    --code-string: #8ddb8c;
+    --code-keyword: #ff8f87;
+    --code-function: #d2a8ff;
+    --code-type: #ffa657;
+    --code-property: #79c0ff;
+    --code-comment: #a8a8a2;
+    --code-punctuation: #c4c4bf;
+    /* Monospace oogt op dezelfde grootte veel groter dan Flanders Art Sans; de codeblokken staan daarom kleiner dan de tekst (18px). */
+    --code-font-size: 1.5rem;
+    --code-line-height: 1.6;
+    /* Korte codewoorden in de tekst: dezelfde x-hoogte als Flanders Art Sans (0,507), zodat ze niet groter ogen dan de tekst. */
+    --code-inline-adjust: 0.507;
+  }
+</style>
+</head>
+<body>
+<vl-page>
+<div slot="main">
+  <section>
+    <vl-content-header>
+      <img slot="image" src="img/banner.svg" alt="">
+      <a slot="context-link" href="https://omgeving.vlaanderen.be" target="_blank" rel="noopener">Departement Omgeving</a>
+      <a slot="title-link" href="#page-title">Kennisdeelsessie van 10 december 2026</a>
+    </vl-content-header>
+  </section>
+
+  <section class="vl-section vl-section--alt">
+    <div class="vl-content-block">
+      <div class="vl-stacked vl-stacked-large">
+        <div class="vl-grid">
+          <div class="vl-column vl-column--9 vl-column--m-12">
+            <div class="hero">
+              <p class="paginasoort">Naslagwerk</p>
+              <vl-title type="h1" id="page-title" no-space-bottom>Flux Web Components</vl-title>
+              <vl-paragraph introduction>Het naslagwerk bij de kennisdeelsessie: wat de componenten zijn, waarom Departement Omgeving ze bouwt op webstandaarden, hoe ze zich verhouden tot Digitaal Vlaanderen en hoe je er een toepassing mee bouwt, van Storybook en Figma tot de MCP-server.</vl-paragraph>
+            </div>
+          </div>
+          <div class="vl-column vl-column--3 vl-column--m-12">
+            <div class="versie">v2.23.0<small>stand december 2026</small></div>
+          </div>
+        </div>
+        <div class="vl-group vl-group--wrap">
+          <vl-button cta-link="../samenvatting/">Lees de beknopte samenvatting</vl-button>
+          <vl-button secondary cta-link="https://flux.omgeving.vlaanderen.be/release-v2/latest/storybook" external>Open Storybook</vl-button>
+        </div>
+        <div class="vl-grid">
+          <vl-info-tile-next class="vl-column vl-column--4 vl-column--m-12" highlight size="large" full-height heading-level="2">
+            <span slot="trigger">Digitaal Vlaanderen</span>
+            <span slot="subtitle">de basis</span>
+            <div slot="content">Huisstijl Vlaanderen, het Vlaanderen Design System, het Web Universum (CSS en JavaScript) en eigen webcomponenten, met v1.0.0 midden december 2026.</div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--4 vl-column--m-12" highlight size="large" full-height heading-level="2">
+            <span slot="trigger">Flux</span>
+            <span slot="subtitle">de bibliotheek</span>
+            <div slot="content">Een zeventigtal web components met prefix vl-, een Figma-bibliotheek met Code Connect, geversioneerde documentatie in Storybook en flux-mcp voor AI-ondersteuning.</div>
+          </vl-info-tile-next>
+          <vl-info-tile-next class="vl-column vl-column--4 vl-column--m-12" highlight size="large" full-height heading-level="2">
+            <span slot="trigger">Toepassingen</span>
+            <span slot="subtitle">het gebruik</span>
+            <div slot="content">Van de zes ontwikkelteams van Departement Omgeving, van externe partijen en, met storytelling-widgets, van het Data team.</div>
+          </vl-info-tile-next>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="vl-section">
+    <div class="vl-content-block">
+      <vl-side-navigation-layout-next heading-root-selector="#inhoud">
+        <vl-side-navigation-next slot="navigation" closed heading-root-selector="#inhoud" min-level="2" max-level="3" navigation-title="Inhoud"></vl-side-navigation-next>
+        <div slot="content" id="inhoud" class="vl-stacked vl-stacked-large">
+
+          <!-- ============ OVER DIT NASLAGWERK ============ -->
+          <div class="vl-stacked vl-stacked-small">
+            <vl-title type="h2" id="over" no-space-bottom>Over dit naslagwerk</vl-title>
+            <vl-typography>
+              <p>Op 10 december 2026 gaf Team Flux een online kennisdeelsessie van een uur over de Flux Web Components. Dit naslagwerk zet die sessie om in documentatie. Het volgt niet de volgorde van de slides: de inhoud is per onderwerp herschikt en aangevuld met de achtergrond die mondeling werd toegelicht. Waar dat helpt, verwijst de tekst naar de documentatie in Storybook. Wie de sessie zelf wil bekijken, vindt de <vl-link href="https://teams.microsoft.com/l/meetingrecap?driveId=b%21sj32mJqGc0eI5qROZvfT-7-Gvptzb15DltVCVnZrtqg-YHC-u1i5QKT2H_6_xgRB&amp;driveItemId=01UCAULUTIZCZ55PV5WFCL32HO4FOC6KTI&amp;sitePath=https%3A%2F%2Fvlaamseoverheid-my.sharepoint.com%2F%3Av%3A%2Fg%2Fpersonal%2Fjef_depooter_vlaanderen_be%2FIQBoyLPevr2xRL3o7uFcLypoAabrkkT6kiF8dBy61CQ1L7k&amp;fileUrl=https%3A%2F%2Fvlaamseoverheid-my.sharepoint.com%2F%3Av%3A%2Fg%2Fpersonal%2Fjef_depooter_vlaanderen_be%2FIQBoyLPevr2xRL3o7uFcLypoAabrkkT6kiF8dBy61CQ1L7k&amp;threadId=19%3Ameeting_ODQwNzg2NzItMzIwNi00ZTYwLThiMDAtMjZiYzBkODExOWZk%40thread.v2&amp;organizerId=3de37268-8ffc-4f3b-a045-16f01a80e714&amp;tenantId=0c0338a6-9561-4ee8-b8d6-4e89cbd520a0&amp;callId=a1e4342f-5f0f-436c-98e0-7d7b85463b31&amp;threadType=Meeting&amp;meetingType=Scheduled&amp;subType=RecapSharingLink_RecapChiclet&amp;recapType=RecordingAndTranscript" external>opname met transcriptie</vl-link> in Microsoft Teams (alleen met een account van de Vlaamse overheid) en kan de <vl-link href="../../../presentaties/Flux%20Web%20Components%20-%20kennisdeelsessie%201.key" download="Flux Web Components - kennisdeelsessie 1.key">presentatie downloaden</vl-link> als Keynote-bestand.</p>
+              <p>Het naslagwerk is bedoeld voor ontwikkelaars, designers, analisten en teamleads, binnen en buiten Departement Omgeving, die met de componenten werken of dat overwegen. Je kunt het van begin tot eind lezen of per hoofdstuk raadplegen via de inhoudstafel. Tijdsaanduidingen als ‘volgende week’ uit de sessie zijn omgezet naar data; alles geldt voor de stand van december 2026, met Flux 2.23.0 als recentste release. De automatische transcriptie bevatte heel wat verkeerd verstane termen; die zijn hier stilzwijgend verbeterd.</p>
+              <p>Deze pagina is zelf opgebouwd met de Flux Web Components: vl-page, vl-content-header, vl-side-navigation-layout-next met vl-side-navigation-next voor de inhoudstafel, en verder onder meer vl-title, vl-typography, vl-info-tile-next, vl-table, vl-steps, vl-infotext, vl-properties en vl-tabs-next.</p>
+            </vl-typography>
+          </div>
+
+          <!-- ============ DEEL I ============ -->
+          <div class="vl-stacked vl-stacked-large">
+            <div class="deel-kop"><vl-title type="h2" id="deel-1" underline no-space-bottom>Deel I · Begrippen</vl-title><vl-paragraph introduction>Wat een web component is, waarom die keuze werkt en waarom één design system loont.</vl-paragraph></div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="web-component" no-space-bottom>1. Wat is een web component</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Een web component is een element dat je zelf definieert, maar dat de browser behandelt als een gewone tag. Het steunt op vier standaarden van het webplatform: Custom Elements, Shadow DOM, templates met slots, en de gewone DOM-mechanismen van attributes, properties en events. Er is geen framework voor nodig.</div></vl-info-tile-next>
+              <vl-title type="h4" no-space-bottom>Custom Elements: een nieuwe tag met eigen gedrag</vl-title>
+              <vl-typography><p>Met de Custom Elements-standaard registreer je een nieuwe tag bij de browser, bijvoorbeeld <code style="font-size-adjust:var(--code-inline-adjust)">&lt;vl-button&gt;</code>. Vanaf dan gebruik je die tag in je HTML zoals een <code style="font-size-adjust:var(--code-inline-adjust)">&lt;button&gt;</code> of een <code style="font-size-adjust:var(--code-inline-adjust)">&lt;div&gt;</code>, en koppelt de browser er het gedrag aan dat in de component zit. Alle Flux-componenten herken je aan het prefix <code style="font-size-adjust:var(--code-inline-adjust)">vl-</code>, en je mengt ze vrij met standaard HTML.</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>Shadow DOM: afgeschermde opmaak</vl-title>
+              <vl-typography>
+                <p>De interne opbouw van een component zit in een eigen, afgeschermde boom: de shadow DOM. De CSS van de pagina dringt er niet in door, en de CSS van de component lekt niet naar buiten. Daardoor ziet een component er in elke toepassing hetzelfde uit, wat de toepassing verder ook aan styling doet.</p>
+                <p>Die isolatie heeft een keerzijde: globale styling werkt niet zomaar. Een eigen CSS-regel die een knop binnenin een component wil aanpassen, bereikt die knop niet. Aanpassingen verlopen via wat de component zelf daarvoor aanbiedt, zoals attributes, slots en het attribuut <code style="font-size-adjust:var(--code-inline-adjust)">custom-css</code>.</p>
+              </vl-typography>
+              <vl-title type="h4" no-space-bottom>Templates en slots: vaste structuur, eigen inhoud</vl-title>
+              <vl-typography><p>De vaste structuur van een component ligt vast in een template. Op afgesproken plaatsen in die structuur zitten slots: openingen waarin jij je eigen inhoud meegeeft. Die inhoud blijft gewoon in jouw HTML staan (de light DOM); de component toont ze op de plaats van het slot in zijn shadow DOM.</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>Attributes, properties en events: gegevens in, signalen uit</vl-title>
+              <vl-typography><p>Gegevens geef je aan een component door via attributes, in de HTML zelf, of via properties, vanuit JavaScript. Omgekeerd meldt een component wat er gebeurt met standaard DOM-events, zoals <code style="font-size-adjust:var(--code-inline-adjust)">vl-click</code> wanneer iemand op een <code style="font-size-adjust:var(--code-inline-adjust)">vl-button</code> klikt. Je toepassing luistert naar die events zoals naar elk ander event.</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>Het voorbeeld uit de sessie</vl-title>
+              <vl-typography><p>Een info-tegel met een titel en, rechtsboven, een knop die een dialoog opent. Het fragment is geschreven als Lit-template; de bouwstenen hierboven zijn erin terug te vinden.</p></vl-typography>
+              <div class="code-bar"><vl-paragraph>Lit-template</vl-paragraph><vl-button tertiary narrow class="copy" data-target="code-info-tile">Kopieer</vl-button></div>
+              <vl-typography id="code-info-tile"><pre style="font-size:var(--code-font-size);line-height:var(--code-line-height)"><code><span style="color:var(--code-punctuation)">&lt;</span><span style="color:var(--code-tag)">vl-info-tile</span> <span style="color:var(--code-attr)">id</span>=<span style="color:var(--code-string)">"team"</span> <span style="color:var(--code-attr)">size</span>=<span style="color:var(--code-string)">"medium"</span> <span style="color:var(--code-attr)">heading-level</span>=<span style="color:var(--code-string)">"2"</span><span style="color:var(--code-punctuation)">&gt;</span>
+    <span style="color:var(--code-punctuation)">&lt;</span><span style="color:var(--code-tag)">span</span> <span style="color:var(--code-attr)">slot</span>=<span style="color:var(--code-string)">"title"</span><span style="color:var(--code-punctuation)">&gt;</span>Team<span style="color:var(--code-punctuation)">&lt;/</span><span style="color:var(--code-tag)">span</span><span style="color:var(--code-punctuation)">&gt;</span>
+    <span style="color:var(--code-punctuation)">&lt;</span><span style="color:var(--code-tag)">div</span> <span style="color:var(--code-attr)">slot</span>=<span style="color:var(--code-string)">"menu"</span><span style="color:var(--code-punctuation)">&gt;</span>
+        <span style="color:var(--code-punctuation)">&lt;</span><span style="color:var(--code-tag)">vl-button</span>
+            <span style="color:var(--code-attr)">id</span>=<span style="color:var(--code-string)">"persoon-toevoegen-knop"</span>
+            <span style="color:var(--code-attr)">icon</span>=<span style="color:var(--code-string)">"add"</span>
+            <span style="color:var(--code-attr)">aria-haspopup</span>=<span style="color:var(--code-string)">"dialog"</span>
+            <span style="color:var(--code-attr)">@vl-click</span>=<span style="color:var(--code-keyword)">${</span>(event: <span style="color:var(--code-type)">Event</span>) <span style="color:var(--code-keyword)">=&gt;</span> <span style="color:var(--code-keyword)">this</span>.<span style="color:var(--code-function)">openPersoon</span>(event)<span style="color:var(--code-keyword)">}</span>
+        <span style="color:var(--code-punctuation)">&gt;</span>Persoon toevoegen<span style="color:var(--code-punctuation)">&lt;/</span><span style="color:var(--code-tag)">vl-button</span><span style="color:var(--code-punctuation)">&gt;</span>
+    <span style="color:var(--code-punctuation)">&lt;/</span><span style="color:var(--code-tag)">div</span><span style="color:var(--code-punctuation)">&gt;</span>
+<span style="color:var(--code-punctuation)">&lt;/</span><span style="color:var(--code-tag)">vl-info-tile</span><span style="color:var(--code-punctuation)">&gt;</span></code></pre></vl-typography>
+              <vl-properties label-width="30">
+                <vl-property>&lt;vl-info-tile&gt;</vl-property>
+                <vl-property-data>het custom element, met attributes als size="medium" en heading-level="2" als invoer</vl-property-data>
+                <vl-property>Light DOM</vl-property>
+                <vl-property-data>jouw inhoud: de span in slot title levert de titel, de div in slot menu de knop</vl-property-data>
+                <vl-property>Shadow DOM</vl-property>
+                <vl-property-data>de vaste opbouw en opmaak van de tegel, met de slots title en menu waar jouw inhoud verschijnt</vl-property-data>
+                <vl-property>Uitvoer</vl-property>
+                <vl-property-data>het event vl-click van de knop; @vl-click is de Lit-schrijfwijze om erop te luisteren</vl-property-data>
+              </vl-properties>
+              <vl-title type="h4" no-space-bottom>Lit</vl-title>
+              <vl-typography><p>Flux schrijft zijn componenten met <vl-link href="https://lit.dev/" external>Lit</vl-link>, een kleine bibliotheek van Google bovenop dezelfde standaarden. Lit groeide een zeven à acht jaar geleden uit Polymer en zit vandaag aan versie 3. Oudere delen van de bibliotheek steunden nog op een eigen basisklasse; die bleek moeilijk te onderhouden, en tegen v4 is alles eenduidig in Lit geschreven (<a href="#toekomst">hoofdstuk 13</a>). Voor wie de componenten afneemt, maakt Lit geen verschil: het resultaat is een standaard web component.</p></vl-typography>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="waarom" no-space-bottom>2. Waarom web components</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Web components zijn browsertechnologie, geen framework. Alle gangbare browsers en alle grote frameworks ondersteunen ze. Daardoor kan elk team dezelfde Flux-componenten gebruiken, met Angular, React, Vue, Lit of zonder framework, en is een wrapper bijna nooit nog nodig.</div></vl-info-tile-next>
+              <vl-typography>
+                <p>Toen Departement Omgeving een zevental jaar geleden voor web components koos, was browserondersteuning nog geen vanzelfsprekendheid. Vandaag is ze dat wel. De keuze had een duidelijke reden: vroeger werd elke nieuwe frontend gebouwd met het framework van dat moment (Struts, GWT, Wicket, …), met een lappendeken aan technologieën als gevolg. Door op de standaarden van de browser te bouwen, overleeft een component de frameworks die komen en gaan.</p>
+                <p>Dat is des te belangrijker omdat de afnemers van Flux uiteenlopen: de eigen ontwikkelteams, externe partijen die in opdracht bouwen, en andere entiteiten. Elk van hen maakt zijn eigen technische keuzes. Voor designers volgt daaruit iets eenvoudigs: wat je ontwerpt met de Flux-componenten, kan elk team bouwen, ongeacht zijn technologie.</p>
+              </vl-typography>
+              <vl-title type="h4" no-space-bottom>Wrappers zijn meestal niet meer nodig</vl-title>
+              <vl-typography><p>Vroeger hadden sommige frameworks een tussenlaag nodig, een wrapper, om met web components te werken. Het Inzageloket, een grote React-toepassing, schreef bijvoorbeeld zelf wrappers toen het nog op React 16 en 17 draaide. Vandaag gebruiken Angular, Vue 3 en React 19 de componenten rechtstreeks. Enkel React 18 en ouder heeft nog een wrapper nodig. Wel heeft elk framework zijn eigen schrijfwijze voor properties en events, en soms een kleine configuratie.</p></vl-typography>
+              <vl-table collapsed-s>
+                <table>
+                  <caption>Web components per technologie</caption>
+                  <thead><tr><th>Technologie</th><th>Zonder wrapper</th><th>Configuratie bij het team</th><th>Properties en events</th></tr></thead>
+                  <tbody>
+                    <tr><td data-title="Technologie"><strong>Native HTML</strong></td><td data-title="Zonder wrapper">ja</td><td data-title="Configuratie">geen; de tag rechtstreeks gebruiken</td><td data-title="Schrijfwijze">property via JavaScript, events met addEventListener</td></tr>
+                    <tr><td data-title="Technologie"><strong>Lit</strong></td><td data-title="Zonder wrapper">ja</td><td data-title="Configuratie">geen; dezelfde basis als de componenten</td><td data-title="Schrijfwijze">.property en @event, zoals in elke Lit-component</td></tr>
+                    <tr><td data-title="Technologie"><strong>Angular</strong></td><td data-title="Zonder wrapper">ja</td><td data-title="Configuratie">CUSTOM_ELEMENTS_SCHEMA op elke component die vl-tags gebruikt</td><td data-title="Schrijfwijze">[property] en (event) in de template</td></tr>
+                    <tr><td data-title="Technologie"><strong>React</strong></td><td data-title="Zonder wrapper">19: ja · 18: nee</td><td data-title="Configuratie">19: geen · 18: via een wrapper</td><td data-title="Schrijfwijze">19: rechtstreeks in JSX · 18: via een ref of de wrapper</td></tr>
+                    <tr><td data-title="Technologie"><strong>Vue</strong></td><td data-title="Zonder wrapper">ja (Vue 3)</td><td data-title="Configuratie">isCustomElement in de Vite- of vue-loader-configuratie</td><td data-title="Schrijfwijze">:property en @event in de template</td></tr>
+                  </tbody>
+                </table>
+              </vl-table>
+              <vl-typography><p>De configuratie komt telkens op hetzelfde neer: het framework laten weten dat <code style="font-size-adjust:var(--code-inline-adjust)">vl-</code>-tags geen eigen componenten zijn, maar elementen die de browser kent. Per technologie ziet dat er zo uit:</p></vl-typography>
+              <vl-tabs-next label="Configuratie per technologie">
+                <vl-tab-next id="tab-angular" panel="panel-angular">Angular</vl-tab-next>
+                <vl-tab-next id="tab-vue" panel="panel-vue">Vue 3</vl-tab-next>
+                <vl-tab-next id="tab-lit" panel="panel-lit">Lit</vl-tab-next>
+                <vl-tab-next id="tab-native" panel="panel-native">Native HTML</vl-tab-next>
+                <vl-tab-panel-next id="panel-angular" slot="panel" aria-labelledby="tab-angular">
+                  <vl-typography><pre style="font-size:var(--code-font-size);line-height:var(--code-line-height)"><code><span style="color:var(--code-comment);font-style:italic">// in elke component die vl-tags gebruikt</span>
+<span style="color:var(--code-function)">@Component</span>({
+  <span style="color:var(--code-property)">selector</span>: <span style="color:var(--code-string)">'app-overzicht'</span>,
+  <span style="color:var(--code-property)">templateUrl</span>: <span style="color:var(--code-string)">'./overzicht.component.html'</span>,
+  <span style="color:var(--code-property)">schemas</span>: [<span style="color:var(--code-type)">CUSTOM_ELEMENTS_SCHEMA</span>],
+})
+<span style="color:var(--code-keyword)">export</span> <span style="color:var(--code-keyword)">class</span> <span style="color:var(--code-type)">OverzichtComponent</span> {}</code></pre></vl-typography>
+                </vl-tab-panel-next>
+                <vl-tab-panel-next id="panel-vue" slot="panel" aria-labelledby="tab-vue">
+                  <vl-typography><pre style="font-size:var(--code-font-size);line-height:var(--code-line-height)"><code><span style="color:var(--code-comment);font-style:italic">// vite.config.ts</span>
+<span style="color:var(--code-property)">plugins</span>: [
+  <span style="color:var(--code-function)">vue</span>({
+    <span style="color:var(--code-property)">template</span>: {
+      <span style="color:var(--code-property)">compilerOptions</span>: { <span style="color:var(--code-property)">isCustomElement</span>: (tag) <span style="color:var(--code-keyword)">=&gt;</span> tag.<span style="color:var(--code-function)">startsWith</span>(<span style="color:var(--code-string)">'vl-'</span>) },
+    },
+  }),
+]</code></pre></vl-typography>
+                </vl-tab-panel-next>
+                <vl-tab-panel-next id="panel-lit" slot="panel" aria-labelledby="tab-lit">
+                  <vl-typography><pre style="font-size:var(--code-font-size);line-height:var(--code-line-height)"><code><span style="color:var(--code-comment);font-style:italic">// geen configuratie: property met een punt, event met @</span>
+<span style="color:var(--code-function)">html</span><span style="color:var(--code-string)">`</span><span style="color:var(--code-punctuation)">&lt;</span><span style="color:var(--code-tag)">vl-button</span> <span style="color:var(--code-attr)">.disabled</span>=<span style="color:var(--code-keyword)">${</span><span style="color:var(--code-keyword)">this</span>.bezig<span style="color:var(--code-keyword)">}</span> <span style="color:var(--code-attr)">@vl-click</span>=<span style="color:var(--code-keyword)">${</span><span style="color:var(--code-keyword)">this</span>.bewaar<span style="color:var(--code-keyword)">}</span><span style="color:var(--code-punctuation)">&gt;</span>Bewaren<span style="color:var(--code-punctuation)">&lt;/</span><span style="color:var(--code-tag)">vl-button</span><span style="color:var(--code-punctuation)">&gt;</span><span style="color:var(--code-string)">`</span></code></pre></vl-typography>
+                </vl-tab-panel-next>
+                <vl-tab-panel-next id="panel-native" slot="panel" aria-labelledby="tab-native">
+                  <vl-typography><pre style="font-size:var(--code-font-size);line-height:var(--code-line-height)"><code><span style="color:var(--code-punctuation)">&lt;</span><span style="color:var(--code-tag)">vl-button</span> <span style="color:var(--code-attr)">id</span>=<span style="color:var(--code-string)">"bewaar"</span><span style="color:var(--code-punctuation)">&gt;</span>Bewaren<span style="color:var(--code-punctuation)">&lt;/</span><span style="color:var(--code-tag)">vl-button</span><span style="color:var(--code-punctuation)">&gt;</span>
+<span style="color:var(--code-punctuation)">&lt;</span><span style="color:var(--code-tag)">script</span> <span style="color:var(--code-attr)">type</span>=<span style="color:var(--code-string)">"module"</span><span style="color:var(--code-punctuation)">&gt;</span>
+  <span style="color:var(--code-keyword)">const</span> knop = document.<span style="color:var(--code-function)">querySelector</span>(<span style="color:var(--code-string)">'#bewaar'</span>);
+  knop.<span style="color:var(--code-function)">addEventListener</span>(<span style="color:var(--code-string)">'vl-click'</span>, () <span style="color:var(--code-keyword)">=&gt;</span> console.<span style="color:var(--code-function)">log</span>(<span style="color:var(--code-string)">'bewaard'</span>));
+<span style="color:var(--code-punctuation)">&lt;/</span><span style="color:var(--code-tag)">script</span><span style="color:var(--code-punctuation)">&gt;</span></code></pre></vl-typography>
+                </vl-tab-panel-next>
+              </vl-tabs-next>
+              <vl-typography><p>Meer praktische vragen per framework (imports, events, tree-shaking, typing) staan in Storybook onder <i>Recepten</i>; zie <a href="#documentatie">hoofdstuk 9</a>.</p></vl-typography>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="design-system" no-space-bottom>3. Eén design system</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Een design system is meer dan een set componenten: het zijn componenten, patronen en afspraken die zowel in Figma als in code bestaan. Het levert een herkenbare vormgeving, een goede basis voor toegankelijkheid en onderhoud waar alle teams tegelijk beter van worden.</div></vl-info-tile-next>
+              <vl-typography><p>Zonder gedeeld design system bouwt elk team zijn eigen varianten van dezelfde knop, hetzelfde formulierveld of dezelfde tabel. Dat lijkt in het begin sneller, maar consistentie is dan moeilijk te bereiken en nog moeilijker te bewaren. Met één design system krijgt elk team bij een upgrade in één beweging de nieuwe features en de fixes.</p></vl-typography>
+              <vl-table collapsed-s>
+                <table>
+                  <caption>Losse componenten tegenover één design system</caption>
+                  <thead><tr><th>Aspect</th><th>Met losse componenten</th><th>Met één design system</th></tr></thead>
+                  <tbody>
+                    <tr><td data-title="Aspect"><strong>Vormgeving</strong></td><td data-title="Los">alles consistent krijgen en houden is moeilijk</td><td data-title="Design system">herkenbaar en consistent, in de Vlaamse huisstijl</td></tr>
+                    <tr><td data-title="Aspect"><strong>Ontwikkeling</strong></td><td data-title="Los">elk team bouwt zijn eigen varianten</td><td data-title="Design system">één bibliotheek voor alle teams</td></tr>
+                    <tr><td data-title="Aspect"><strong>Toegankelijkheid</strong></td><td data-title="Los">elke toepassing volledig nakijken tegen WCAG</td><td data-title="Design system">een goede basis voor WCAG</td></tr>
+                    <tr><td data-title="Aspect"><strong>Ontwerp en code</strong></td><td data-title="Los">Figma en code groeien uit elkaar</td><td data-title="Design system">dezelfde componenten in Figma en in code</td></tr>
+                    <tr><td data-title="Aspect"><strong>Onderhoud</strong></td><td data-title="Los">een fix moet in elke toepassing apart</td><td data-title="Design system">één fix, voor alle teams tegelijk</td></tr>
+                    <tr><td data-title="Aspect"><strong>Releases</strong></td><td data-title="Los">elk pakket apart, met eigen releases</td><td data-title="Design system">één monorepo, samen gereleased in een beperkt aantal npm-packages</td></tr>
+                  </tbody>
+                </table>
+              </vl-table>
+              <vl-title type="h4" no-space-bottom>Toegankelijkheid: een basis, geen garantie</vl-title>
+              <vl-typography><p>Overheidstoepassingen moeten wettelijk voldoen aan WCAG, op niveau AA. Componenten die zelf aan WCAG voldoen, nemen een groot deel van dat werk weg, maar maken een toepassing niet automatisch toegankelijk: inhoud, de combinatie van componenten en de flows door een toepassing blijven de verantwoordelijkheid van het team dat bouwt. Flux laat zijn componenten daarom reviewen en documenteert per component wat er voor toegankelijkheid van belang is (<a href="#documentatie">hoofdstuk 9</a>). De richtlijnen in Storybook delen de criteria in volgens het niveau dat een toepassing minstens moet halen.</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>Eén monorepo, één release</vl-title>
+              <vl-typography><p>Alle Flux-componenten zitten in één monorepo en worden samen gereleased, ongeveer om de drie weken. Dat houdt de versies onderling in de pas. De keerzijde is dat de changelog per release is opgebouwd en niet per component: wie wil weten wat er aan één component veranderde, zoekt in de changelog op de naam van die component.</p></vl-typography>
+            </div>
+          </div>
+
+          <!-- ============ DEEL II ============ -->
+          <div class="vl-stacked vl-stacked-large">
+            <div class="deel-kop"><vl-title type="h2" id="deel-2" underline no-space-bottom>Deel II · Flux in context</vl-title><vl-paragraph introduction>Waar Flux vandaan komt, waar het staat binnen Departement Omgeving en hoe het zich verhoudt tot Digitaal Vlaanderen.</vl-paragraph></div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="historiek" no-space-bottom>4. Historiek</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Flux begon in 2019 als UIG / UIGOV en kreeg met v2 in 2025 zijn huidige naam. Na een moeizame herwerking in 2021 koos het huidige team voor evolutie in plaats van revolutie, met kleine, frequente releases. Die aanpak loopt door tot de plannen voor 2027.</div></vl-info-tile-next>
+              <vl-steps simple-timeline>
+                <vl-step>
+                  <span slot="title">Een lappendeken aan frontends</span>
+                  <span slot="title-annotation">vóór 2019</span>
+                  <span slot="content">Toepassingen werden gebouwd met de frontendtechnologie van het moment: Struts, GWT, Wicket en andere. Om daaruit te raken, besliste Departement Omgeving om nieuwe toepassingen zo veel mogelijk met webstandaarden te bouwen.</span>
+                </vl-step>
+                <vl-step>
+                  <span slot="title">Start als UIG / UIGOV</span>
+                  <span slot="title-annotation">2019–2020</span>
+                  <span slot="content">De componenten van het Web Universum van Digitaal Vlaanderen werden gewrapt als web components, elk met een eigen repository en npm-package: tientallen pakketten die moeilijk in de pas te houden waren. Componenten werden vaak door een ontwikkelteam (meestal Decibel) voor een concrete toepassing gebouwd en daarna overgedragen. Vanaf 2020 was er een apart team, toen nog één persoon.</span>
+                </vl-step>
+                <vl-step>
+                  <span slot="title">Teamwissel en monorepo</span>
+                  <span slot="title-annotation">2021</span>
+                  <span slot="content">Een nieuw team van drie voerde een feature-stop in en herwerkte alles: één monorepo, Lit in plaats van de eigen basisklasse, Storybook in plaats van een eigen documentatiesite. Omdat Digitaal Vlaanderen gemelde bugs niet oploste, deed Flux die fixes voortaan zelf en werkte het ongeveer halfjaarlijks bij met nieuwe DV-versies. De feature-stop viel slecht bij de andere teams en de backlog groeide.</span>
+                </vl-step>
+                <vl-step>
+                  <span slot="title">Het huidige team</span>
+                  <span slot="title-annotation">midden 2022</span>
+                  <span slot="content">Kris Speltincx start, eerst als technical lead, intussen al een tweetal jaar ook als teamlead. Uitgangspunten: evolutie in plaats van revolutie, features en herwerkingen naast elkaar, frequente releases met voelbare verbeteringen, de backlog wegwerken, TypeScript en Cypress.</span>
+                </vl-step>
+                <vl-step>
+                  <span slot="title">v1 en het -next-concept</span>
+                  <span slot="title-annotation">2023</span>
+                  <span slot="content">Begin 2023 komt v1 uit en versterkt Karim Dehbi het team. Het concept van -next-componenten wordt ingevoerd: een vernieuwde component verschijnt naast de bestaande en wordt bij de volgende major de standaard.</span>
+                </vl-step>
+                <vl-step>
+                  <span slot="title">Opkuis richting v2</span>
+                  <span slot="title-annotation">2024</span>
+                  <span slot="content">Web-types geven afnemers code completion en documentatie in hun IDE. Verouderde onderdelen worden stap voor stap weggewerkt.</span>
+                </vl-step>
+                <vl-step>
+                  <span slot="title">Koen en v2</span>
+                  <span slot="title-annotation">2025</span>
+                  <span slot="content">Begin 2025 versterkt Koen Buckinx het team voor UX, design, Figma en WCAG, van bij de start van projecten. Op 6 juni 2025 verschijnt v2 (release 2.0.0), een opkuis van drie jaar evolutie. Vanaf v2 heet het geheel Flux.</span>
+                </vl-step>
+                <vl-step>
+                  <span slot="title">Figma, AI en Digitaal Vlaanderen</span>
+                  <span slot="title-annotation">2026</span>
+                  <span slot="content">De Figma-bibliotheek met Code Connect en de MCP-server flux-mcp krijgen vorm. Flux werkt nauw samen met Digitaal Vlaanderen aan hun nieuwe webcomponenten. Op 25 november verschijnt 2.23.0.</span>
+                </vl-step>
+                <vl-step type="highlighted">
+                  <span slot="title">v3 en v4</span>
+                  <span slot="title-annotation">2027</span>
+                  <span slot="content">v3 begin 2027, v4 tegen het einde van het jaar; zie <vl-link href="#toekomst">hoofdstuk 13</vl-link>.</span>
+                </vl-step>
+              </vl-steps>
+              <vl-title type="h4" no-space-bottom>Het team vandaag</vl-title>
+              <vl-description-data items-size="4" items-small-size="12" bordered>
+                <vl-description-data-item label="Kris Speltincx" value="teamlead (functioneel) en technical lead"></vl-description-data-item>
+                <vl-description-data-item label="Karim Dehbi" value="focus op component features en fixes"></vl-description-data-item>
+                <vl-description-data-item label="Koen Buckinx" value="focus op UX, designs, Figma en WCAG"></vl-description-data-item>
+              </vl-description-data>
+              <vl-title type="h4" no-space-bottom>In cijfers</vl-title>
+              <div><div class="vl-grid">
+                <div class="vl-column vl-column--3 vl-column--m-6"><vl-infotext custom-css=".vl-infotext__value{color:var(--vl-color--text-default)} .vl-infotext__text{color:var(--vl-color--text-default)}"><span slot="value">51</span><span slot="text">minor releases van v1</span></vl-infotext></div>
+                <div class="vl-column vl-column--3 vl-column--m-6"><vl-infotext custom-css=".vl-infotext__value{color:var(--vl-color--text-default)} .vl-infotext__text{color:var(--vl-color--text-default)}"><span slot="value">23</span><span slot="text">minor releases van v2</span></vl-infotext></div>
+                <div class="vl-column vl-column--3 vl-column--m-6"><vl-infotext custom-css=".vl-infotext__value{color:var(--vl-color--text-default)} .vl-infotext__text{color:var(--vl-color--text-default)}"><span slot="value">3</span><span slot="text">weken tussen twee releases</span></vl-infotext></div>
+                <div class="vl-column vl-column--3 vl-column--m-6"><vl-infotext custom-css=".vl-infotext__value{color:var(--vl-color--text-default)} .vl-infotext__text{color:var(--vl-color--text-default)}"><span slot="value">1100</span><span slot="text">fixes en features in vier jaar</span></vl-infotext></div>
+              </div></div>
+              <vl-typography><p>Dat laatste cijfer volgt uit de manier van werken: elk ticket wordt precies één commit in de repository (<a href="#afnemen">hoofdstuk 8</a>). De 23 minor releases van v2 kwamen er in ongeveer anderhalf jaar. De ruim 1150 commits, min de releases zelf, staan dus voor zowat 1100 fixes en features. Het tempo ligt de laatste tijd hoger, mee dankzij AI-ondersteuning bij de ontwikkeling.</p></vl-typography>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="omgeving" no-space-bottom>5. Flux binnen Departement Omgeving</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Team Flux hoort bij Team Digitaal, de IT-afdeling van Departement Omgeving, en staat in voor frontendontwikkeling en de opvolging ervan. Alle ontwikkelteams bouwen hun toepassingen met dezelfde componenten.</div></vl-info-tile-next>
+              <vl-typography><p>Flux is niet ‘het’ centrale team van Departement Omgeving, maar wel het centrale aanspreekpunt voor alles wat met frontend te maken heeft. Dat gaat verder dan de componentbibliotheek: Koen ondersteunt teams op het vlak van UX, ook al vóór er een design bestaat.</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>De ontwikkelteams</vl-title>
+              <div class="vl-group vl-group--wrap">
+                <vl-pill>Phoenix</vl-pill><vl-pill>ApoCow</vl-pill><vl-pill>Codebusters</vl-pill><vl-pill>Decibel</vl-pill><vl-pill>DOV</vl-pill><vl-pill>Odyssee</vl-pill>
+              </div>
+              <vl-title type="h4" no-space-bottom>De ondersteunende teams</vl-title>
+              <div class="vl-grid">
+                <div class="vl-column vl-column--4 vl-column--m-12"><vl-info-tile-next highlight size="medium" full-height heading-level="4"><span slot="trigger">AI-team</span><div slot="content">Bestaat sinds een half jaar. De link met Flux loopt via de MCP-server (<vl-link href="#mcp-server">hoofdstuk 11</vl-link>).</div></vl-info-tile-next></div>
+                <div class="vl-column vl-column--4 vl-column--m-12"><vl-info-tile-next highlight size="medium" full-height heading-level="4"><span slot="trigger">Infra</span><div slot="content">Volgt de toepassingen op die extern ontwikkeld worden. Ook externe partijen bouwen dus met Flux.</div></vl-info-tile-next></div>
+                <div class="vl-column vl-column--4 vl-column--m-12"><vl-info-tile-next highlight size="medium" full-height heading-level="4"><span slot="trigger">Data team</span><div slot="content">Bouwt storytelling-widgets en grafieken als web components, in de Flux-monorepo. Een eerste versie komt in release 2.24.0.</div></vl-info-tile-next></div>
+              </div>
+              <vl-typography><p>Buiten Departement Omgeving staat Digitaal Vlaanderen: daar bouwt Flux op voort. Dat is het onderwerp van het volgende hoofdstuk.</p></vl-typography>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="digitaal-vlaanderen" no-space-bottom>6. Flux en Digitaal Vlaanderen</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Flux vindt het wiel niet opnieuw uit: de huisstijl Vlaanderen en het Vlaanderen Design System van Digitaal Vlaanderen (DV) zijn de basis. Sinds kort bouwt DV ook zelf webcomponenten. Flux is daar van in het begin bij betrokken en gaat die componenten opnemen in zijn eigen bibliotheek.</div></vl-info-tile-next>
+              <vl-title type="h4" no-space-bottom>De basis: huisstijl en Web Universum</vl-title>
+              <vl-typography><p>DV biedt al een tiental jaar de huisstijl Vlaanderen aan, en via het Web Universum een vertaling ervan naar het web: CSS en JavaScript, gedocumenteerd met HTML-voorbeelden. Dat zijn geen web components in de zin van de webstandaarden, ook al gebruikte DV die naam wel. Flux nam die bouwstenen aanvankelijk ongewijzigd af en wrapte ze als web components. Omdat DV gemelde bugs niet oploste, deed Flux die fixes zelf, rechtstreeks in de JavaScript. Tot ongeveer een jaar geleden was de relatie daarom vooral eenrichtingsverkeer.</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>Wat er intussen bij DV gebeurde</vl-title>
+              <vl-typography><ul>
+                <li>DV bouwde parallel Vue-componenten voor zijn eigen webplatform, een CMS op basis van Drupal, met weinig publieke documentatie.</li>
+                <li>DV maakte een Figma-bibliotheek, die niet eenduidig geversioneerd was en waarin ook de Vue-componenten zaten.</li>
+                <li>Sinds een goed jaar bouwt DV echte webcomponenten. Release v1.0.0 stond gepland voor de week na deze sessie, midden december 2026. Die eerste versie bevat nog niet de volledige set.</li>
+                <li>De nieuwe componenten zijn deels een re-design: mobielvriendelijker, met grotere knoppen en een rondere vormgeving. Wie de nieuwe en de oude stijl door elkaar gebruikt, ziet dat verschil.</li>
+                <li>Vanaf begin 2027 werkt DV met een fors kleiner team.</li>
+              </ul></vl-typography>
+              <vl-title type="h4" no-space-bottom>De rol van Flux</vl-title>
+              <vl-typography>
+                <p>Door zijn ervaring met web components is Flux van in het begin stakeholder bij het DV-project. Karim is er ongeveer één dag per week bij betrokken. Een concreet aandachtspunt is het naamconflict: zowel DV als Flux hebben bijvoorbeeld een <code style="font-size-adjust:var(--code-inline-adjust)">vl-button</code>, en een tag kan in een pagina maar één keer geregistreerd worden. DV voorzag daar een oplossing voor; Flux gaat de DV-componenten aanbieden als <code style="font-size-adjust:var(--code-inline-adjust)">-next</code>-component, die bij de volgende major de standaard wordt.</p>
+                <p>Voor afnemers betekent dit dat ze Flux blijven gebruiken. De nieuwe componenten van DV komen gecontroleerd binnen via Flux, met v3 als voorbereiding (<a href="#toekomst">hoofdstuk 13</a>).</p>
+              </vl-typography>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="meerwaarde" no-space-bottom>7. Wat Flux toevoegt</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Bovenop de huisstijl levert Flux meer componenten, een moderne ontwikkelomgeving, gereviewde toegankelijkheid, geversioneerde documentatie en een koppeling met Figma en AI: wat de toepassingen van Departement Omgeving extra nodig hebben.</div></vl-info-tile-next>
+              <div class="vl-grid">
+                <div class="vl-column vl-column--6 vl-column--s-12"><vl-info-tile-next highlight size="medium" full-height heading-level="4"><span slot="trigger">Componenten</span><div slot="content"><vl-typography><ul>
+                  <li><strong>Een ruimere set:</strong> een zeventigtal componenten, tegenover een veertigtal bij DV.</li>
+                  <li><strong>Kaartcomponent:</strong> gebouwd op OpenLayers.</li>
+                  <li><strong>Global header en footer:</strong> aangeboden als web component.</li>
+                  <li><strong>Widgets voor storytelling:</strong> grafieken en widgets van het Data team, vanaf release 2.24.0.</li>
+                  <li><strong>Dashboard:</strong> een nieuwe dashboardcomponent die aan WCAG voldoet.</li>
+                </ul></vl-typography></div></vl-info-tile-next></div>
+                <div class="vl-column vl-column--6 vl-column--s-12"><vl-info-tile-next highlight size="medium" full-height heading-level="4"><span slot="trigger">Ontwikkeling</span><div slot="content"><vl-typography><ul>
+                  <li><strong>TypeScript:</strong> van in het begin.</li>
+                  <li><strong>Web-types:</strong> autocomplete en documentatie in de IDE (JetBrains); wordt het Custom Elements Manifest, dat DV al gebruikt.</li>
+                  <li><strong>Backwards compatibiliteit:</strong> een upgrade mag geen bestaande toepassing breken; wat verdwijnt, staat als deprecated in de documentatie.</li>
+                  <li><strong>-next-componenten:</strong> vernieuwingen verschijnen naast de bestaande component en worden de standaard bij de volgende major.</li>
+                  <li><strong>flux-starter-app:</strong> een git-repository met de Lit-dependencies en een minimale Cypress-opzet, als startpunt voor een nieuwe toepassing.</li>
+                </ul></vl-typography></div></vl-info-tile-next></div>
+                <div class="vl-column vl-column--6 vl-column--s-12"><vl-info-tile-next highlight size="medium" full-height heading-level="4"><span slot="trigger">Kwaliteit en documentatie</span><div slot="content"><vl-typography><ul>
+                  <li><strong>WCAG-gereviewde componenten:</strong> Koen reviewt de componenten; ook mensen van DV deden een inhaalreview van de -next-componenten. Een deel van die bevindingen staat nog op de backlog.</li>
+                  <li><strong>Geversioneerde documentatie:</strong> Storybook per release, zodat je de documentatie leest van de versie die je gebruikt.</li>
+                </ul></vl-typography></div></vl-info-tile-next></div>
+                <div class="vl-column vl-column--6 vl-column--s-12"><vl-info-tile-next highlight size="medium" full-height heading-level="4"><span slot="trigger">Design en AI</span><div slot="content"><vl-typography><ul>
+                  <li><strong>Figma-bibliotheek:</strong> een 1-op-1-koppeling tussen Figma en de componenten, met Code Connect zodat AI een design naar correcte code vertaalt.</li>
+                  <li><strong>flux-mcp:</strong> AI-ondersteuning bij het gebruik van de componenten, via een MCP-server.</li>
+                </ul></vl-typography></div></vl-info-tile-next></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============ DEEL III ============ -->
+          <div class="vl-stacked vl-stacked-large">
+            <div class="deel-kop"><vl-title type="h2" id="deel-3" underline no-space-bottom>Deel III · Werken met Flux</vl-title><vl-paragraph introduction>Hoe je de bibliotheek afneemt, waar de documentatie staat en hoe Figma en AI het werk ondersteunen.</vl-paragraph></div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="afnemen" no-space-bottom>8. De bibliotheek afnemen</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Flux wordt verdeeld als npm-packages onder de scope @domg-wc, die allemaal hetzelfde versienummer dragen. Je hebt toegang nodig tot de artifactory van Departement Omgeving. De snelste start is de flux-starter-app.</div></vl-info-tile-next>
+              <vl-title type="h4" no-space-bottom>De packages</vl-title>
+              <vl-table collapsed-s>
+                <table>
+                  <caption>De npm-packages van Flux</caption>
+                  <thead><tr><th>Package</th><th>Inhoud</th><th>Nodig?</th></tr></thead>
+                  <tbody>
+                    <tr><td data-title="Package"><strong>@domg-wc/components</strong></td><td data-title="Inhoud">de visuele componenten, intern opgedeeld in atomen, blokken, formuliercomponenten en compliance-componenten (header, footer, cookies, toegankelijkheid)</td><td data-title="Nodig?">altijd</td></tr>
+                    <tr><td data-title="Package"><strong>@domg-wc/common</strong></td><td data-title="Inhoud">gemeenschappelijke, niet-visuele basis: basisklassen, configuratie, hulpfuncties</td><td data-title="Nodig?">als je rechtstreeks uit common importeert, bijvoorbeeld voor registerWebComponents</td></tr>
+                    <tr><td data-title="Package"><strong>@domg-wc/map</strong></td><td data-title="Inhoud">de kaartcomponent op basis van OpenLayers</td><td data-title="Nodig?">optioneel</td></tr>
+                    <tr><td data-title="Package"><strong>@domg-wc/structures</strong></td><td data-title="Inhoud">paginastructuren en layouts, zoals vl-page en vl-dashboard</td><td data-title="Nodig?">optioneel</td></tr>
+                    <tr><td data-title="Package"><strong>@domg-wc/widgets</strong></td><td data-title="Inhoud">storytelling-widgets en grafieken van het Data team</td><td data-title="Nodig?">nieuw vanaf 2.24.0</td></tr>
+                  </tbody>
+                </table>
+              </vl-table>
+              <div class="code-bar"><vl-paragraph>package.json (stand december 2026)</vl-paragraph><vl-button tertiary narrow class="copy" data-target="code-package">Kopieer</vl-button></div>
+              <vl-typography id="code-package"><pre style="font-size:var(--code-font-size);line-height:var(--code-line-height)"><code><span style="color:var(--code-property)">"dependencies"</span>: {
+  <span style="color:var(--code-property)">"@domg-wc/common"</span>: <span style="color:var(--code-string)">"2.23.0"</span>,
+  <span style="color:var(--code-property)">"@domg-wc/components"</span>: <span style="color:var(--code-string)">"2.23.0"</span>,
+  <span style="color:var(--code-property)">"@domg-wc/map"</span>: <span style="color:var(--code-string)">"2.23.0"</span>,
+  <span style="color:var(--code-property)">"@domg-wc/structures"</span>: <span style="color:var(--code-string)">"2.23.0"</span>
+}</code></pre></vl-typography>
+              <vl-typography><p>Gebruik voor alle <code style="font-size-adjust:var(--code-inline-adjust)">@domg-wc</code>-packages dezelfde versie. Als package manager raadt het team pnpm aan, om veiligheidsredenen: pnpm voert de installatiescripts van dependencies niet zomaar uit, wat het risico op supply-chain-aanvallen verkleint. De packages zijn alleen bereikbaar via de artifactory van Departement Omgeving; andere entiteiten regelen die toegang eerst.</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>Releases en changelog</vl-title>
+              <vl-typography><p>Ongeveer om de drie weken verschijnt een minor release. Het team werkt strikt per feature: één ticket wordt één commit, na een squash en een rebase. Zo is van elke release exact duidelijk wat erin zit. De commitboodschappen volgen een vaste conventie (conventional commits) en semantic-release bouwt daaruit automatisch de changelog op. Een boodschap begint met het type (<code style="font-size-adjust:var(--code-inline-adjust)">fix</code> of <code style="font-size-adjust:var(--code-inline-adjust)">feat</code>), gevolgd door het Jira-ticketnummer, de betrokken component en een korte uitleg, bijvoorbeeld:</p>
+              <pre style="font-size:var(--code-font-size);line-height:var(--code-line-height)"><code><span style="color:var(--code-keyword)">fix</span>: <span style="color:var(--code-type)">FLUX-741</span> - vl-pill - WCAG verbeteringen - naam verwijderknop en richtlijnen voor disabled en kleuren</code></pre>
+              <p>De changelog is de startpagina van Storybook. Bij elke release deelt Kris de link in een apart Rocket.Chat-kanaal met de stakeholders. Teams met een openstaand ticket zien zo meteen of hun vraag in de release zit.</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>Upgraden</vl-title>
+              <vl-typography><p>Binnen een major blijft Flux backwards compatibel: een minor upgrade breekt geen bestaande toepassing. Wat op termijn verdwijnt, wordt in de documentatie als deprecated gemarkeerd, en vernieuwingen verschijnen eerst als <code style="font-size-adjust:var(--code-inline-adjust)">-next</code>-component. Wie meerdere versies achterloopt, kan de MCP-server de migratie laten uitvoeren (<a href="#mcp-server">hoofdstuk 11</a>).</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>De broncode</vl-title>
+              <vl-typography><p>De repository staat al een zestal jaar publiek op GitHub, onder <vl-link href="https://github.com/milieuinfo/flux-web-components" external>github.com/milieuinfo/flux-web-components</vl-link>. De organisatienaam <i>milieuinfo</i> is historisch: alles van Departement Omgeving staat daaronder.</p></vl-typography>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="documentatie" no-space-bottom>9. Documentatie in Storybook</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Alle documentatie staat in Storybook, per release bewaard. Begin als afnemer bij Afnemen; per component vind je een voorbeeld, de attributes, varianten en de toegankelijkheidsinfo. Dezelfde informatie verschijnt ook in je IDE.</div></vl-info-tile-next>
+              <vl-typography><p>Afnemers gebruiken zelden de allerlaatste versie; ze werken met een bepaalde versie en willen weten wat daarin kan. Daarom bewaart Flux bij elke release de documentatie van die versie. Het versienummer in de URL bepaalt welke versie je leest: vervang je bijvoorbeeld 2.23.0 door 2.20.0, dan krijg je de documentatie van 2.20.0. DV gaat dat met zijn nieuwe webcomponenten op dezelfde manier doen.</p></vl-typography>
+              <vl-table collapsed-s>
+                <table>
+                  <caption>De opbouw van Storybook</caption>
+                  <thead><tr><th>Onderdeel</th><th>Voor wie</th><th>Wat je er vindt</th></tr></thead>
+                  <tbody>
+                    <tr><td data-title="Onderdeel"><strong>Afnemen</strong></td><td data-title="Voor wie">wie een toepassing bouwt; begin hier</td><td data-title="Inhoud">aan de slag, de packages, de starter-app, Flux-AI, migratie naar een nieuwe versie</td></tr>
+                    <tr><td data-title="Onderdeel"><strong>Bijdragen</strong></td><td data-title="Voor wie">wie een pull request wil indienen</td><td data-title="Inhoud">opzet van de repository, richtlijnen, branching, Cypress, Storybook</td></tr>
+                    <tr><td data-title="Onderdeel"><strong>Beheren</strong></td><td data-title="Voor wie">vooral het team zelf</td><td data-title="Inhoud">repositories, releases, CI/CD; openbaar zodat afnemers weten waar het team mee bezig is</td></tr>
+                    <tr><td data-title="Onderdeel"><strong>Planning</strong></td><td data-title="Voor wie">iedereen</td><td data-title="Inhoud">historiek, planning en de aanpak van v2 naar v3</td></tr>
+                    <tr><td data-title="Onderdeel"><strong>Richtlijnen</strong></td><td data-title="Voor wie">ontwikkelaars en designers</td><td data-title="Inhoud">toegankelijkheid, Content Security Policy (CSP), testen, analytics, Figma</td></tr>
+                    <tr><td data-title="Onderdeel"><strong>Patronen</strong></td><td data-title="Voor wie">ontwikkelaars en designers</td><td data-title="Inhoud">formulier, kaart, navigatie, overlays, pagina-opbouw, typografie, zoeken</td></tr>
+                    <tr><td data-title="Onderdeel"><strong>Recepten</strong></td><td data-title="Voor wie">ontwikkelaars</td><td data-title="Inhoud">antwoorden op veelgestelde vragen: imports, events, styling, tree-shaking, andere frameworks, debugging</td></tr>
+                    <tr><td data-title="Onderdeel"><strong>Componenten</strong></td><td data-title="Voor wie">iedereen</td><td data-title="Inhoud">per component de documentatie, opgesplitst volgens de packagestructuur</td></tr>
+                  </tbody>
+                </table>
+              </vl-table>
+              <vl-title type="h4" no-space-bottom>Een componentpagina</vl-title>
+              <vl-typography>
+                <p>Elke component heeft een documentatiepagina, gevolgd door zijn stories. De pagina toont bovenaan een voorbeeld, daarna hoe je de component importeert en gebruikt. Dan volgt de lijst van alle attributes met een korte uitleg. Die lijst wordt uit dezelfde bron gegenereerd als de web-types: wat je in Storybook leest, krijg je ook als autocomplete en als uitleg bij het hoveren in je IDE, voor de versie die je gebruikt. Verder tonen de pagina’s de gangbare toepassingen in hun varianten en, onderaan, een deel <i>Toegankelijkheid</i> met wat er voor WCAG van belang is.</p>
+                <p>In een story zie je de component live en kun je met de mogelijke waarden spelen; elke wijziging is meteen zichtbaar. Met AI wordt dat minder gebruikt, maar het blijft handig om een component te verkennen. Storybook en de GitHub-repository zijn publiek; iedereen kan ze raadplegen.</p>
+              </vl-typography>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="figma" no-space-bottom>10. Figma en Code Connect</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">De Figma-bibliotheek bevat elke Flux-component met al zijn varianten. Via Code Connect ziet wie een design opent meteen welke component, attributes en slots erbij horen. Design, Storybook en IDE delen één bron.</div></vl-info-tile-next>
+              <vl-typography>
+                <p>Designers ontwerpen nieuwe toepassingen met de componenten uit de bibliotheek <i>FLUX Web Componenten</i> in Figma. Elke component staat er als aparte Figma-component in, in alle varianten die de code ondersteunt; de <code style="font-size-adjust:var(--code-inline-adjust)">vl-button</code> bijvoorbeeld met al zijn mogelijke vormen.</p>
+                <p>Open je in een design een complexere component, zoals de stappen van <code style="font-size-adjust:var(--code-inline-adjust)">vl-steps</code>, dan zie je rechts de informatie over die component en hoe de visualisatie in code wordt omgezet: welke attributes en welke slots je nodig hebt om exact dat uitzicht te krijgen. De documentatie in Figma is dezelfde als die in Storybook en in je IDE. Zo ontstaat een gesloten systeem waarin alles op elkaar aansluit, en dat is ook de basis waarop AI een design naar correcte code kan vertalen.</p>
+              </vl-typography>
+              <vl-title type="h4" no-space-bottom>Beschikbaarheid</vl-title>
+              <vl-typography><p>De Figma-bibliotheek en de MCP-server zijn (december 2026) nog niet publiek; ze zijn alleen beschikbaar binnen Team Digitaal van Departement Omgeving. Voor designvragen is Koen het aanspreekpunt, voor algemene Figma-vragen Kris. De tweede vervolgsessie gaat dieper in op UX en Figma (<a href="#vervolg">hoofdstuk 14</a>).</p></vl-typography>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="mcp-server" no-space-bottom>11. De MCP-server flux-mcp</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">flux-mcp is een MCP-server die de kennis over Flux per versie ter beschikking stelt van de AI-client in je project. Hij ondersteunt twee soorten werk: een toepassing opbouwen vanuit een Figma-design, en een bestaande toepassing upgraden naar een recentere Flux-versie.</div></vl-info-tile-next>
+              <vl-typography>
+                <p>MCP, het Model Context Protocol, is een open standaard waarmee een AI-client tools en kennis van externe servers kan gebruiken. Het laatste jaar zette Team Flux daarmee een werking op om van een design in Figma, via AI en Code Connect, tot gegenereerde code te komen.</p>
+                <p>Uit de geversioneerde documentatie, de web-types en de changelog bouwt Flux een catalogus op. Die weet per versie wat erin zit, en ook hoe een versie verschilt van de vorige. De MCP-server stelt die catalogus beschikbaar als tools: versies opvragen, een component per versie, de documentatie doorzoeken, richtlijnen en patronen, wijzigingen en upgrades, en markup controleren. Bovenop de tools zitten prompts, ook in de MCP-server, en elke prompt is een concrete use case.</p>
+              </vl-typography>
+              <vl-title type="h4" no-space-bottom>Van design naar toepassing</vl-title>
+              <vl-typography><p>Niet in één keer een volledige toepassing laten genereren, maar opbouwen zoals een ontwikkelaar dat zelf zou doen. De reeks telt vijf acties, die neerkomen op drie stappen. Elke actie levert een markdown-bestand op dat beschrijft wat er gebeurd is.</p></vl-typography>
+              <vl-steps line>
+                <vl-step><span slot="icon">1</span><span slot="title">Opzetten</span><span slot="content">Een project op basis van de flux-starter-app, geüpgraded naar de nieuwste versie en hernoemd naar je project.</span></vl-step>
+                <vl-step><span slot="icon">2</span><span slot="title">Analyseren</span><span slot="content">Het design ontleden: schermen afbakenen, hoe ze zich tot elkaar verhouden en hoe je ertussen navigeert. Dat geeft het kader, bijvoorbeeld de routes.</span></vl-step>
+                <vl-step><span slot="icon">3</span><span slot="title">Uitwerken</span><span slot="content">Scherm per scherm, op basis van die analyse.</span></vl-step>
+              </vl-steps>
+              <vl-title type="h4" no-space-bottom>Een bestaande toepassing upgraden</vl-title>
+              <vl-typography><p>Voor toepassingen op v2 (op dit moment 2.0 tot en met 2.23). Zit je bijvoorbeeld op 2.15 en wil je naar 2.24, dan weet de MCP-server uit de catalogus welke evolutie er tussen die versies gebeurde. De AI-client kan de migratie zo automatisch uitvoeren.</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>De MCP-server is ‘dom’</vl-title>
+              <vl-typography>
+                <p>Achter flux-mcp zit geen taalmodel: hij levert kennis en werkwijzen, het redeneren gebeurt in de AI-client van je project. Je configureert die client dus zelf, met een verbinding naar Figma en een naar flux-mcp, en roept de acties aan vanuit die client. Het resultaat hangt af van het model: met een sterk model krijg je merkbaar betere resultaten.</p>
+                <p>De derde vervolgsessie gaat volledig over de AI-werking en de MCP-server (<a href="#vervolg">hoofdstuk 14</a>). De documentatie staat op <vl-link href="https://flux-mcp-oefen.omgeving.vlaanderen.be/documentatie/concept" external>flux-mcp-oefen.omgeving.vlaanderen.be</vl-link>.</p>
+              </vl-typography>
+            </div>
+          </div>
+
+          <!-- ============ DEEL IV ============ -->
+          <div class="vl-stacked vl-stacked-large">
+            <div class="deel-kop"><vl-title type="h2" id="deel-4" underline no-space-bottom>Deel IV · Praktijk en vooruitblik</vl-title><vl-paragraph introduction>Een concreet voorbeeld, de plannen voor 2027 en hoe het verder gaat.</vl-paragraph></div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="vizier" no-space-bottom>12. Casus: Vizier</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Vizier is een toepassing van team Phoenix. Het prototype werd gebouwd met de Flux Web Components en flux-mcp, vertrekkend van een Figma-design, en voelt aan als een echte toepassing.</div></vl-info-tile-next>
+              <vl-typography><p>Vizier was de eerste toepassing die, een tweetal maanden voor de sessie, met deze werkwijze werd gebouwd. Koen ontwierp de schermen in Figma als onafhankelijke schermen, met weinig onderlinge koppeling. Daarna liep Kris de reeks ‘van design naar toepassing’ van de MCP-server door:</p></vl-typography>
+              <vl-steps line>
+                <vl-step><span slot="icon">1</span><span slot="title">Project opzetten</span><span slot="content">op basis van de starter-app</span></vl-step>
+                <vl-step><span slot="icon">2</span><span slot="title">Schermen analyseren</span><span slot="content">met vragen aan de ontwikkelaar, bijvoorbeeld welke router; het werd de Lit Router</span></vl-step>
+                <vl-step><span slot="icon">3</span><span slot="title">Scherm per scherm</span><span slot="content">landingspagina, overzicht, detailpagina</span></vl-step>
+                <vl-step type="success"><span slot="icon">4</span><span slot="title">Een werkende toepassing</span><span slot="content">gegevens zijn bewerkbaar en wijzigingen verschijnen ook in het overzicht</span></vl-step>
+              </vl-steps>
+              <vl-typography>
+                <p>Het opvallende is dat een redelijk statisch Figma-design, met weinig uitgewerkte interactie, op een paar uur tijd een toepassing oplevert die aanvoelt als een echte, werkende toepassing: je kunt gegevens invullen, ze verschijnen in de lijst, en de navigatie werkt. Het prototype draagt bovenaan een disclaimer en gebruikt fictieve gegevens.</p>
+                <p>Voor de business is dat een grote stap vooruit. Veel mensen kunnen of willen niet zelf in Figma werken, maar we kunnen nu op een halve namiddag een prototype laten maken en daarmee een demo geven alsof de toepassing al bestaat. Het prototype staat op <vl-link href="https://flux-prototypes.omgeving.vlaanderen.be/vizier/" external>flux-prototypes.omgeving.vlaanderen.be/vizier</vl-link>.</p>
+              </vl-typography>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="toekomst" no-space-bottom>13. Wat brengt 2027</vl-title>
+              <vl-info-tile-next highlight-left size="medium" heading-level="4"><span slot="trigger">In het kort</span><div slot="content">Begin 2027 komt v3, tegen het einde van het jaar v4. De focus ligt op het opnemen van de webcomponenten van Digitaal Vlaanderen, het wegwerken van verouderde componenten, eigen documentatie in plaats van Storybook, betere AI-ondersteuning en één portaal als toegangspunt.</div></vl-info-tile-next>
+              <div class="vl-grid">
+                <div class="vl-column vl-column--6 vl-column--s-12"><vl-info-tile-next highlight size="medium" full-height heading-level="4"><span slot="subtitle">begin 2027</span><span slot="trigger">Flux v3</span><div slot="content"><vl-typography><ul>
+                  <li>de bibliotheek zo kneden dat de webcomponenten van DV vlot als -next-component aangeboden kunnen worden</li>
+                  <li>een opkuis van de verouderde componenten die nog niet op Lit verder bouwen</li>
+                  <li>het Custom Elements Manifest in plaats van web-types</li>
+                </ul></vl-typography></div></vl-info-tile-next></div>
+                <div class="vl-column vl-column--6 vl-column--s-12"><vl-info-tile-next highlight size="medium" full-height heading-level="4"><span slot="subtitle">tegen het einde van 2027</span><span slot="trigger">Flux v4</span><div slot="content"><vl-typography><ul>
+                  <li>alles eenduidig in Lit</li>
+                  <li>een re-design van de documentatie, zonder Storybook</li>
+                </ul></vl-typography></div></vl-info-tile-next></div>
+              </div>
+              <vl-title type="h4" no-space-bottom>Waarom eigen documentatie</vl-title>
+              <vl-typography><p>Flux gebruikt Storybook al een vijftal jaar, en Storybook is op zich goed. Maar de documentatie is er algemeen, en toont typisch de Lit-variant. Wie in een specifiek framework werkt, wil zien hoe het daar moet. Met eigen documentatie kan Flux bij elk voorbeeld tabs per framework voorzien, zoals andere bibliotheken dat doen. Storybook is bovendien sterk gericht op stories die je combineert tot documentatie, en dat past niet altijd bij de manier waarop het team werkt.</p></vl-typography>
+              <vl-title type="h4" no-space-bottom>Daarnaast</vl-title>
+              <vl-typography><ul>
+                <li><strong>Betere AI-ondersteuning.</strong> De werking rond flux-mcp verder verbeteren.</li>
+                <li><strong>Eén portaal.</strong> Vandaag kom je via <vl-link href="https://flux.omgeving.vlaanderen.be" external>flux.omgeving.vlaanderen.be</vl-link> in Storybook terecht. Het wordt een landingspagina met de basisinformatie, waar je doorklikt naar onder meer de starter-app, de MCP-server en de documentatie.</li>
+                <li><strong>Samenwerken met andere entiteiten.</strong> De ambitie is om de bibliotheek ook bruikbaar te maken voor entiteiten die met Departement Omgeving samenwerken.</li>
+              </ul></vl-typography>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="vervolg" no-space-bottom>14. Vervolg</vl-title>
+              <vl-typography><p>Deze sessie gaf het overzicht. In drie technische vervolgsessies, ongeveer een maand uit elkaar, gaat het team dieper in op de praktijk. De definitieve invulling hangt af van de feedback.</p></vl-typography>
+              <vl-steps line>
+                <vl-step><span slot="icon">1</span><span slot="title">Bouwen met Flux</span><span slot="title-annotation">eind januari 2027</span><span slot="content">code, beknopt Figma en de MCP-server</span></vl-step>
+                <vl-step><span slot="icon">2</span><span slot="title">UX en Figma</span><span slot="title-annotation">eind februari 2027</span><span slot="content">een verdieping voor designers en wie met designs werkt</span></vl-step>
+                <vl-step><span slot="icon">3</span><span slot="title">AI-werking en de MCP-server</span><span slot="title-annotation">eind maart 2027</span><span slot="content">van Figma-design tot code, en upgrades</span></vl-step>
+              </vl-steps>
+              <vl-typography><p>De dag na de sessie volgt een bevraging via Microsoft Forms. Daarin geef je aan of en hoe je verder wilt met Flux. De resultaten worden gebundeld en met alle partijen gedeeld, zodat iedereen weet waar de anderen mee bezig zijn. Bij de afsluiting van de sessie waren er geen vragen.</p></vl-typography>
+            </div>
+          </div>
+
+          <!-- ============ BIJLAGEN ============ -->
+          <div class="vl-stacked vl-stacked-large">
+            <div class="deel-kop"><vl-title type="h2" id="bijlagen" underline no-space-bottom>Bijlagen</vl-title><vl-paragraph introduction>Begrippen en links om snel terug te vinden.</vl-paragraph></div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="begrippen" no-space-bottom>A. Begrippenlijst</vl-title>
+              <vl-properties label-width="30">
+                <vl-property>Attribute</vl-property><vl-property-data>Een waarde die je in de HTML op een element zet, zoals size="medium". Altijd tekst.</vl-property-data>
+                <vl-property>Code Connect</vl-property><vl-property-data>Figma-functie die een Figma-component koppelt aan het codefragment dat de ontwikkelaar gebruikt.</vl-property-data>
+                <vl-property>Custom element</vl-property><vl-property-data>Een zelf gedefinieerd HTML-element dat bij de browser geregistreerd is, bijvoorbeeld vl-button.</vl-property-data>
+                <vl-property>Custom Elements Manifest (CEM)</vl-property><vl-property-data>Een standaard JSON-beschrijving van web components (attributes, properties, events, slots). Vervangt bij Flux vanaf v3 de web-types.</vl-property-data>
+                <vl-property>Design system</vl-property><vl-property-data>Componenten, patronen en afspraken die samen in Figma en in code bestaan.</vl-property-data>
+                <vl-property>Digitaal Vlaanderen (DV)</vl-property><vl-property-data>De Vlaamse overheidsdienst die onder meer de huisstijl Vlaanderen en het Vlaanderen Design System beheert.</vl-property-data>
+                <vl-property>Event</vl-property><vl-property-data>Een signaal dat een component uitzendt als er iets gebeurt, zoals vl-click.</vl-property-data>
+                <vl-property>flux-mcp</vl-property><vl-property-data>De MCP-server van Team Flux, met per versie de kennis over de componenten, tools en prompts.</vl-property-data>
+                <vl-property>flux-starter-app</vl-property><vl-property-data>Een git-repository met de Lit-dependencies en een minimale Cypress-opzet, als vertrekpunt voor een nieuwe toepassing.</vl-property-data>
+                <vl-property>Light DOM</vl-property><vl-property-data>De gewone HTML van je pagina, inclusief de inhoud die je in de slots van een component steekt.</vl-property-data>
+                <vl-property>Lit</vl-property><vl-property-data>Kleine bibliotheek van Google om web components te schrijven, ontstaan uit Polymer.</vl-property-data>
+                <vl-property>MCP</vl-property><vl-property-data>Model Context Protocol: open standaard waarmee AI-clients tools en kennis van externe servers gebruiken.</vl-property-data>
+                <vl-property>Monorepo</vl-property><vl-property-data>Eén repository met alle packages, die samen gebouwd en gereleased worden.</vl-property-data>
+                <vl-property>-next-component</vl-property><vl-property-data>Een vernieuwde versie van een component die naast de bestaande verschijnt en bij de volgende major de standaard wordt.</vl-property-data>
+                <vl-property>OpenLayers</vl-property><vl-property-data>Open-source bibliotheek voor interactieve kaarten; de basis van de Flux-kaartcomponent.</vl-property-data>
+                <vl-property>Property</vl-property><vl-property-data>Een waarde die je via JavaScript op een element zet; kan ook een object of lijst zijn.</vl-property-data>
+                <vl-property>Shadow DOM</vl-property><vl-property-data>De afgeschermde interne boom van een component, met eigen opmaak die niet in of uit lekt.</vl-property-data>
+                <vl-property>Slot</vl-property><vl-property-data>Een opening in de structuur van een component waarin je eigen inhoud meegeeft.</vl-property-data>
+                <vl-property>Storybook</vl-property><vl-property-data>Het documentatieplatform waarin Flux per release alle componenten beschrijft en live toont.</vl-property-data>
+                <vl-property>UIG / UIGOV</vl-property><vl-property-data>De vroegere naam van het team en de bibliotheek, tot v2.</vl-property-data>
+                <vl-property>WCAG</vl-property><vl-property-data>Web Content Accessibility Guidelines, de internationale richtlijnen voor toegankelijkheid; overheidstoepassingen moeten niveau AA halen.</vl-property-data>
+                <vl-property>Web component</vl-property><vl-property-data>Een eigen HTML-element op basis van de webstandaarden Custom Elements, Shadow DOM en templates met slots.</vl-property-data>
+                <vl-property>Web Universum</vl-property><vl-property-data>De vertaling van de huisstijl naar het web door DV: CSS en JavaScript met HTML-voorbeelden.</vl-property-data>
+                <vl-property>Web-types</vl-property><vl-property-data>Een formaat van JetBrains dat de IDE autocomplete en documentatie voor componenten geeft.</vl-property-data>
+                <vl-property>Widgets</vl-property><vl-property-data>Storytelling-componenten en grafieken van het Data team, in het package @domg-wc/widgets.</vl-property-data>
+                <vl-property>Wrapper</vl-property><vl-property-data>Een tussenlaag die een web component bruikbaar maakt in een framework dat ze niet rechtstreeks ondersteunt, zoals React 18.</vl-property-data>
+              </vl-properties>
+            </div>
+
+            <div class="vl-stacked vl-stacked-small">
+              <vl-title type="h3" id="links" no-space-bottom>B. Links en bronnen</vl-title>
+              <vl-typography><ul>
+                <li><vl-link href="https://teams.microsoft.com/l/meetingrecap?driveId=b%21sj32mJqGc0eI5qROZvfT-7-Gvptzb15DltVCVnZrtqg-YHC-u1i5QKT2H_6_xgRB&amp;driveItemId=01UCAULUTIZCZ55PV5WFCL32HO4FOC6KTI&amp;sitePath=https%3A%2F%2Fvlaamseoverheid-my.sharepoint.com%2F%3Av%3A%2Fg%2Fpersonal%2Fjef_depooter_vlaanderen_be%2FIQBoyLPevr2xRL3o7uFcLypoAabrkkT6kiF8dBy61CQ1L7k&amp;fileUrl=https%3A%2F%2Fvlaamseoverheid-my.sharepoint.com%2F%3Av%3A%2Fg%2Fpersonal%2Fjef_depooter_vlaanderen_be%2FIQBoyLPevr2xRL3o7uFcLypoAabrkkT6kiF8dBy61CQ1L7k&amp;threadId=19%3Ameeting_ODQwNzg2NzItMzIwNi00ZTYwLThiMDAtMjZiYzBkODExOWZk%40thread.v2&amp;organizerId=3de37268-8ffc-4f3b-a045-16f01a80e714&amp;tenantId=0c0338a6-9561-4ee8-b8d6-4e89cbd520a0&amp;callId=a1e4342f-5f0f-436c-98e0-7d7b85463b31&amp;threadType=Meeting&amp;meetingType=Scheduled&amp;subType=RecapSharingLink_RecapChiclet&amp;recapType=RecordingAndTranscript" external>Opname van de sessie</vl-link>: video en transcriptie in Microsoft Teams; alleen met een account van de Vlaamse overheid</li>
+                <li><vl-link href="../../../presentaties/Flux%20Web%20Components%20-%20kennisdeelsessie%201.key" download="Flux Web Components - kennisdeelsessie 1.key">Presentatie van de sessie</vl-link>: de slides als Keynote-bestand (2,5 MB)</li>
+                <li><vl-link href="https://flux.omgeving.vlaanderen.be" external>flux.omgeving.vlaanderen.be</vl-link>: toegangspunt; vandaag naar Storybook, in 2027 een portaal</li>
+                <li><vl-link href="https://flux.omgeving.vlaanderen.be/release-v2/latest/storybook" external>Storybook v2</vl-link>: documentatie van de recentste v2-release</li>
+                <li><vl-link href="https://flux.omgeving.vlaanderen.be/release-v1/latest/storybook" external>Storybook v1</vl-link>: documentatie van de recentste v1-release</li>
+                <li><vl-link href="https://github.com/milieuinfo/flux-web-components" external>github.com/milieuinfo/flux-web-components</vl-link>: broncode, publiek</li>
+                <li><vl-link href="https://www.figma.com/design/XgxaEcbNFkGbWW5FkCnEQo/FLUX-Web-Componenten" external>Figma: FLUX-Web-Componenten</vl-link>: alleen binnen Departement Omgeving</li>
+                <li><vl-link href="https://flux-mcp-oefen.omgeving.vlaanderen.be/documentatie/concept" external>flux-mcp: documentatie</vl-link>: concept en werking van de MCP-server; alleen binnen Departement Omgeving</li>
+                <li><vl-link href="https://flux-prototypes.omgeving.vlaanderen.be/vizier/" external>Vizier-prototype</vl-link>: demo met fictieve gegevens</li>
+                <li><vl-link href="https://lit.dev/" external>lit.dev</vl-link>: documentatie van Lit</li>
+                <li><vl-link href="https://developer.mozilla.org/nl/docs/Web/API/Web_components" external>MDN: Web components</vl-link>: achtergrond bij de webstandaarden</li>
+              </ul>
+              <p>Dit naslagwerk steunt op de presentatie ‘Flux webcomponenten – kennisdeelsessie’ en de opname van de sessie van 10 december 2026 (online, ongeveer een uur, met automatische transcriptie). Aanvullend: de Storybook-documentatie van Flux 2.23.0, geraadpleegd via flux-mcp, en de README van de repository.</p></vl-typography>
+            </div>
+          </div>
+
+        </div>
+      </vl-side-navigation-layout-next>
+    </div>
+  </section>
+
+  <section class="vl-section vl-section--alt vl-section--small">
+    <div class="vl-content-block">
+      <vl-paragraph>Flux Web Components – naslagwerk · Team Flux, Departement Omgeving · stand december 2026 · opgebouwd met Flux 2.23.0</vl-paragraph>
+    </div>
+  </section>
+</div>
+</vl-page>
+
+<script type="module">
+{
+  for (const knop of document.querySelectorAll('vl-button.copy')) {
+    knop.addEventListener('vl-click', async () => {
+      const bron = document.getElementById(knop.dataset.target);
+      const tekst = bron ? bron.textContent.trim() : '';
+      try { await navigator.clipboard.writeText(tekst); knop.textContent = 'Gekopieerd'; }
+      catch (e) { knop.textContent = 'Selecteer en kopieer'; }
+      setTimeout(() => { knop.textContent = 'Kopieer'; }, 1800);
+    });
+  }
+}
+</script>
+<script>
+{
+  const naarAnker = () => { const id = decodeURIComponent(location.hash.slice(1)); const el = id && document.getElementById(id); if (el) el.scrollIntoView(); };
+  if (location.hash) customElements.whenDefined('vl-side-navigation-layout-next').then(() => setTimeout(naarAnker, 700));
+}
+</script>
+</body>
+</html>
